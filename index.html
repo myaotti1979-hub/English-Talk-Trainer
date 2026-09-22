@@ -219,7 +219,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--f
    Gemini 2.5 Flash + Azure Speech + PWA
    ═══════════════════════════════════════════════ */
 
-const VERSION = "v2026.09.08c";
+const VERSION = "v2026.09.22a";
 
 const $ = id => document.getElementById(id);
 const app = document.getElementById("app");
@@ -467,8 +467,6 @@ const S = {
   descQuestions: [], descCurrent: 0, descResults: [], descLevel: "B1",  // #6: replay own recording
   // Listening mode
   lsQuestions: [], lsCurrent: 0, lsResults: [], lsLevel: "B1", lsType: "mix", lsPlayCount: 0,
-  // 4/3/2 fluency drill (50/40/30 seconds)
-  fdTopic: '', fdTopicLabel: '', fdRound: 0, fdRuns: [], fdLevel: "B1",
   // Routine mode
   routine: { active: false, theme: 'daily', step: 0, scores: [] },
   // Recording
@@ -1157,7 +1155,7 @@ function clearAllData() {
 }
 
 function exportAllData() {
-  var keys = ["ett_history","ett_total_sessions","ett_total_minutes","ett_streak","ett_mistakes","ett_vocab","ett_convlogs","ett_challenge_used","ett_total_cost","ett_pron_weak","ett_ls_stats","ett_ls_recent","ett_flash_recent","gemini_api_key","azure_speech_key","azure_speech_region","gemini_model","ett_sr_mode","ett_cached_version"];
+  var keys = ["ett_history","ett_total_sessions","ett_total_minutes","ett_streak","ett_mistakes","ett_vocab","ett_convlogs","ett_challenge_used","ett_total_cost","ett_pron_weak","ett_ls_stats","ett_ls_recent","ett_flash_recent","ett_today","gemini_api_key","azure_speech_key","azure_speech_region","gemini_model","ett_sr_mode","ett_cached_version"];
   var data = { _version: VERSION, _date: new Date().toISOString() };
   keys.forEach(function(k) {
     var v = localStorage.getItem(k);
@@ -1220,7 +1218,7 @@ function render() {
   else if (S.screen === "analysis") renderAnalysis();
   else if (S.screen === "pronpractice") renderPronPractice();
   else if (S.screen === "listening") renderListeningSetup();
-  else if (S.screen === "fluency") renderFluencySetup();
+  else if (S.screen === "coach") renderCoachCurrent();
   else if (S.screen === "describe") renderDescribeSetup();
   else if (S.screen === "reviewquiz") renderReviewQuiz();
 }
@@ -1241,7 +1239,7 @@ function renderHistory() {
       reversed.slice(0,50).map(h => {
         const d = new Date(h.date);
         const dateStr = (d.getMonth()+1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2,'0');
-        const icon = h.mode==='freetalk'?'🗣️':h.mode==='flash'?'⚡':h.mode==='describe'?'🎨':h.mode==='shadow'?'🎧':h.mode==='listening'?'👂':h.mode==='fluency'?'🔁':'📰';
+        const icon = h.mode==='freetalk'?'🗣️':h.mode==='flash'?'⚡':h.mode==='describe'?'🎨':h.mode==='shadow'?'🎧':h.mode==='listening'?'👂':h.mode==='coach'?'🌙':h.mode==='fluency'?'🔁':'📰';
         const scoreColor = (h.score||0)>=80?'var(--green)':(h.score||0)>=60?'var(--yellow)':'var(--muted)';
         return '<div style="padding:10px 0;border-bottom:1px solid var(--border)">' +
           '<div class="flex justify-between items-center">' +
@@ -1270,9 +1268,9 @@ function renderAnalysis() {
     var f = arr.filter(h => h.mode === mode && h.score > 0);
     return f.length > 0 ? Math.round(f.reduce((a,h) => a+(h.score||0),0)/f.length) : 0;
   }
-  var modes = ['freetalk','flash','describe','shadow','listening','fluency'];
-  var labels = ['Talk','Flash','Desc','Shadow','Listen','4/3/2'];
-  var icons = ['🗣️','⚡','🎨','🎧','👂','🔁'];
+  var modes = ['freetalk','flash','describe','shadow','listening','coach'];
+  var labels = ['Talk','Flash','Desc','Shadow','Listen','夜'];
+  var icons = ['🗣️','⚡','🎨','🎧','👂','🌙'];
   var w2 = modes.map(m => modeAvg(week2, m));
   var m1 = modes.map(m => modeAvg(month1, m));
 
@@ -1471,8 +1469,8 @@ function renderAnalysis() {
       ctx.fillStyle = '#94a3b8'; ctx.font = '10px sans-serif';
       ctx.fillText(g, 4, gy+3);
     }
-    var colors = {freetalk:'#3b82f6', flash:'#f59e0b', describe:'#8b5cf6', shadow:'#059669', listening:'#f43f5e', fluency:'#ec4899'};
-    var modeNames = {freetalk:'Talk', flash:'Flash', describe:'Desc', shadow:'Shadow', listening:'Listen', fluency:'4/3/2'};
+    var colors = {freetalk:'#3b82f6', flash:'#f59e0b', describe:'#8b5cf6', shadow:'#059669', listening:'#f43f5e', coach:'#6366f1'};
+    var modeNames = {freetalk:'Talk', flash:'Flash', describe:'Desc', shadow:'Shadow', listening:'Listen', coach:'夜'};
     var days30 = [];
     for (var di = 29; di >= 0; di--) {
       var dd = new Date(now - di*DAY);
@@ -1748,7 +1746,7 @@ function renderHome() {
         '</div>' +
         '<div class="text-xs text-muted mt-8">' +
         Object.entries(weekByMode).map(function(e) {
-          var icon = e[0]==='freetalk'?'🗣️':e[0]==='flash'?'⚡':e[0]==='describe'?'🎨':e[0]==='shadow'?'🎧':e[0]==='listening'?'👂':e[0]==='fluency'?'🔁':'📰';
+          var icon = e[0]==='freetalk'?'🗣️':e[0]==='flash'?'⚡':e[0]==='describe'?'🎨':e[0]==='shadow'?'🎧':e[0]==='listening'?'👂':e[0]==='coach'?'🌙':e[0]==='fluency'?'🔁':'📰';
           return icon + ' ' + e[1] + '回';
         }).join(' / ') +
         '</div></div>';
@@ -1779,7 +1777,7 @@ function renderHome() {
     </div>` : ''}
 
     <div class="card mb-16" id="routineCard" style="background:linear-gradient(135deg,${new Date().getHours()<12?'#fef3c7,#fde68a':'#e0e7ff,#c7d2fe'});border:none;cursor:pointer">
-      <div class="text-sm" style="font-weight:700">${new Date().getHours()<12?'🌅 朝の':'🌙 夜の'}自動ルーティン（約15分）</div>
+      <div class="text-sm" style="font-weight:700">${new Date().getHours()<12?'🌅':'☀️'} 自動ルーティン（約15分）</div>
       <div class="text-xs mt-4" style="color:#1a2a3a">Free Talk 3ターン → Flash 5問 → Description 5問 → Shadowing 5文を自動連続</div>
       <div class="text-xs mt-8" style="font-weight:600;color:var(--accent)">▶ タップしてテーマを選択</div>
     </div>
@@ -1793,6 +1791,15 @@ function renderHome() {
         ${Object.entries(ROUTINE_THEMES).map(function([k,v]) { return '<div class="topic-pill'+(k==='daily'?' selected':'')+'" data-rtheme="'+k+'">'+v.label+'</div>'; }).join('')}
       </div>
       <button class="btn btn-primary w-full mt-16" id="routineStartBtn">🚀 ルーティン開始</button>
+    </div>
+
+    <div class="card mb-16" id="coachCard" style="background:linear-gradient(135deg,#c7d2fe,#a5b4fc);border:none;cursor:pointer">
+      <div class="flex justify-between items-center">
+        <div class="text-sm" style="font-weight:700">🌙 夜の弱点コーチング（約15分）</div>
+        ${new Date().getHours() >= 16 || new Date().getHours() < 4 ? '<span class="tag tag-accent">今の時間のおすすめ</span>' : ''}
+      </div>
+      <div class="text-xs mt-4" style="color:#1a2a3a">その日の朝に練習した内容を、夜に復習して定着</div>
+      <div class="text-xs mt-8" style="font-weight:600;color:var(--accent)">▶ タップして今夜のメニューを開始</div>
     </div>
 
     <div class="mode-card mode-freetalk mb-16" id="startFreeTalk">
@@ -1830,13 +1837,6 @@ function renderHome() {
       <div class="arrow">→</div>
     </div>
 
-    <div class="mode-card mb-16" id="startFluency" style="background:#fce7f3;border:1.5px solid #f472b6;color:#831843">
-      <div class="icon">🔁</div>
-      <h3>4/3/2 Fluency</h3>
-      <p>同じ話を50→40→30秒で。流暢さを鍛える</p>
-      <div class="arrow">→</div>
-    </div>
-
     <div class="mode-card mb-16" id="startNews" style="background:#e0e7ff;border:1.5px solid #818cf8;color:#312e81">
       <div class="icon">📰</div>
       <h3>News Discussion</h3>
@@ -1869,7 +1869,6 @@ function renderHome() {
   $("startDescribe").onclick = () => initDescribe();
   if ($("startNews")) $("startNews").onclick = () => initNews();
   if ($("startListening")) $("startListening").onclick = () => initListening();
-  if ($("startFluency")) $("startFluency").onclick = () => initFluency();
 
   // Routine launcher
   if ($("routineCard")) {
@@ -1901,6 +1900,7 @@ function renderHome() {
   if ($("pronBtn")) $("pronBtn").onclick = () => { S.screen = "pronpractice"; render(); };
   $("settingsBtn").onclick = () => { S.screen = "apikey"; render(); };
   if ($("analysisBtn")) $("analysisBtn").onclick = () => { S.screen = "analysis"; render(); };
+  if ($("coachCard")) $("coachCard").onclick = initCoach;
   // Calendar navigation
   function bindCalNav() {
     if ($("calPrev")) $("calPrev").onclick = () => { $("calendarCard").innerHTML = renderCalendarHTML((S._calOffset||0) - 1); bindCalNav(); };
@@ -1956,6 +1956,8 @@ function startRoutine(theme) {
   // Save topic info for Flash/Shadowing continuity
   S.routine.topicLabel = pick.label || '';
   S.routine.topicPrompt = pick.prompt || '';
+  // Persist today's practice so the evening coaching can reinforce THIS morning's content
+  safeLSSet("ett_today", { date: localDateKey(), themeKey: theme, themeLabel: rt.label, topicLabel: pick.label || '', topicPrompt: pick.prompt || '' });
   S.screen = "freetalk";
   startFreeTalkSession();
 }
@@ -2639,347 +2641,6 @@ function renderListeningSummary() {
 }
 
 // ═══════════════════════════════════
-// 4/3/2 FLUENCY DRILL (50 / 40 / 30 sec)
-// ═══════════════════════════════════
-
-const FD_LIMITS = [50, 40, 30];
-const FD_FILLERS = ['um','uh','er','ah','like','you know','i mean','well','actually','basically','sort of','kind of','so yeah'];
-
-// Today's Free Talk topic, if there was one — the evening drill retells the morning's story
-function fdTodayTopic() {
-  var hist = getHistory();
-  var today = localDateKey();
-  for (var i = hist.length - 1; i >= 0; i--) {
-    var h = hist[i];
-    if (h.mode !== 'freetalk') continue;
-    if (localDateKey(new Date(h.date)) !== today) continue;
-    if (!h.topic) continue;
-    return h.topic;
-  }
-  return null;
-}
-
-function fdFillerCount(text) {
-  var t = ' ' + text.toLowerCase().replace(/[.,!?]/g, ' ') + ' ';
-  var n = 0;
-  FD_FILLERS.forEach(function(f) {
-    var re = new RegExp('\\s' + f.replace(/ /g, '\\s+') + '\\s', 'g');
-    var m = t.match(re);
-    if (m) n += m.length;
-  });
-  return n;
-}
-
-function initFluency() {
-  S.screen = 'fluency';
-  S.fdRound = 0; S.fdRuns = [];
-  S.fdTopic = ''; S.fdTopicLabel = '';
-  renderFluencySetup();
-}
-
-function renderFluencySetup() {
-  var todays = fdTodayTopic();
-  app.innerHTML = `
-    <div class="navbar"><button class="back" id="fdBack">←</button><div class="title">🔁 4/3/2 Fluency</div></div>
-
-    <div class="card">
-      <div class="text-sm" style="font-weight:600;margin-bottom:8px">🔁 やり方</div>
-      <div class="text-xs text-muted">同じ話を3回します。制限時間だけが短くなります（50秒 → 40秒 → 30秒）。
-      内容は削らず、言い淀まずに話せるようになるのが狙いです。終了後に3回分を比較して、流暢さ・内容・構成の変化を見ます。</div>
-    </div>
-
-    <div class="card">
-      <div class="text-sm" style="font-weight:600;margin-bottom:12px">📊 レベル</div>
-      <div class="level-select">
-        ${Object.values(CEFR_LEVELS).map(function(l){ return '<div class="level-chip'+(S.fdLevel===l.id?' active':'')+'" data-fdlvl="'+l.id+'">'+l.label+'</div>'; }).join('')}
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="text-sm" style="font-weight:600;margin-bottom:10px">🎯 お題</div>
-      ${todays ? `<div class="topic-pill selected" data-fdtopic="${esc(todays)}" style="display:block;text-align:left;padding:12px 16px;margin-bottom:8px">
-        <div style="font-weight:600;pointer-events:none">🌅 今日の朝の話題「${esc(todays)}」</div>
-        <div class="text-xs text-muted" style="pointer-events:none">同じ話題をもう一度、短く話す</div>
-      </div>` : `<div class="text-xs text-muted mb-8">今日はまだ Free Talk をしていないので、お題を選んでください</div>`}
-      <div class="topic-grid">
-        ${Object.entries(ROUTINE_THEMES).map(function(e){ return '<div class="topic-pill'+((!todays && e[0]==='daily')?' selected':'')+'" data-fdtopic="'+esc(e[1].label)+'">'+e[1].label+'</div>'; }).join('')}
-      </div>
-    </div>
-
-    <button class="btn btn-primary w-full mt-16 mb-16" id="fdStart">🔁 スタート（準備30秒 → 50/40/30秒）</button>
-  `;
-  S.fdTopicLabel = todays || ROUTINE_THEMES.daily.label;
-
-  $("fdBack").onclick = function() { S.screen = 'home'; render(); };
-  document.querySelectorAll('[data-fdlvl]').forEach(function(el) {
-    el.onclick = function() { S.fdLevel = this.dataset.fdlvl; renderFluencySetup(); };
-  });
-  document.querySelectorAll('[data-fdtopic]').forEach(function(el) {
-    el.onclick = function() {
-      S.fdTopicLabel = this.dataset.fdtopic;
-      document.querySelectorAll('[data-fdtopic]').forEach(function(e){ e.classList.remove('selected'); });
-      this.classList.add('selected');
-    };
-  });
-  $("fdStart").onclick = function() { S.fdRound = 0; S.fdRuns = []; generateFluencyPrompt(); };
-}
-
-async function generateFluencyPrompt() {
-  app.innerHTML = '<div class="card" style="text-align:center;padding:40px"><div class="text-sm">🔁 お題を作成中...</div></div>';
-  var lvl = CEFR_LEVELS[S.fdLevel] || CEFR_LEVELS.B1;
-  try {
-    var raw = await geminiChat([{ role: 'user', content:
-`Create ONE speaking prompt for a ${lvl.id} level English learner, on the theme "${S.fdTopicLabel}".
-
-The learner will tell the same story three times, in 50, then 40, then 30 seconds.
-So the prompt must invite a short personal narrative or opinion that can fill ~50 seconds.
-
-Rules:
-- Ask for a concrete personal experience or a clear opinion with reasons
-- NOT a yes/no question, NOT a list
-- Japanese prompt, natural and specific (like a friend asking)
-- Also give 3 short English keyword hints the learner can lean on
-
-Return JSON: {"ja": "日本語のお題", "hints": ["keyword1", "keyword2", "keyword3"]}` }],
-      'JSON only.', true, false, null, 1.0);
-    var d = JSON.parse(raw.replace(/```json|```/g, '').trim());
-    S.fdTopic = d.ja || S.fdTopicLabel;
-    S._fdHints = d.hints || [];
-    renderFluencyPrep();
-  } catch (e) {
-    app.innerHTML = `<div class="card" style="text-align:center;padding:32px"><div class="text-sm text-red">${esc(e.message)}</div><button class="btn btn-secondary mt-16" onclick="initFluency()">リトライ</button></div>`;
-  }
-}
-
-function renderFluencyPrep() {
-  var left = 30;
-  app.innerHTML = `
-    <div class="navbar"><button class="back" id="fdpBack">←</button><div class="title">🔁 準備</div></div>
-    <div class="card" style="padding:24px">
-      <div class="text-xs text-muted mb-8">🎯 お題</div>
-      <div class="text-sm" style="font-weight:600;font-size:16px;line-height:1.8">${esc(S.fdTopic)}</div>
-      ${(S._fdHints||[]).length ? `<div class="text-xs text-muted mt-12">💡 ${(S._fdHints||[]).map(esc).join(' / ')}</div>` : ''}
-    </div>
-    <div class="card" style="text-align:center;padding:28px">
-      <div style="font-size:44px;font-weight:800;color:var(--accent)" id="fdPrepCount">${left}</div>
-      <div class="text-xs text-muted">秒 — 話す内容を考えましょう</div>
-      <button class="btn btn-primary w-full mt-16" id="fdSkipPrep">準備できた、始める →</button>
-    </div>
-  `;
-  $("fdpBack").onclick = function() { clearInterval(S._fdPrepTimer); S.screen = 'home'; render(); };
-  S._fdPrepTimer = setInterval(function() {
-    left--;
-    if ($("fdPrepCount")) $("fdPrepCount").textContent = left;
-    if (left <= 0) { clearInterval(S._fdPrepTimer); startFluencyRound(); }
-  }, 1000);
-  $("fdSkipPrep").onclick = function() { clearInterval(S._fdPrepTimer); startFluencyRound(); };
-}
-
-async function startFluencyRound() {
-  var round = S.fdRound;
-  var limit = FD_LIMITS[round];
-  var prev = S.fdRuns[round - 1];
-
-  app.innerHTML = `
-    <div class="navbar"><button class="back" id="fdrBack">←</button><div class="title">🔁 Round ${round+1}/3 — ${limit}秒</div></div>
-    <div class="progress-bar"><div class="progress-fill" id="fdBar" style="width:0%"></div></div>
-    <div class="card" style="padding:20px">
-      <div class="text-xs text-muted mb-8">🎯 お題</div>
-      <div class="text-sm" style="font-weight:600;line-height:1.7">${esc(S.fdTopic)}</div>
-      ${prev ? `<div class="text-xs mt-12" style="color:var(--accent)">前回: ${prev.words}語 / ${prev.wpm} WPM。内容は削らず、同じ話をもっとスムーズに。</div>` : ''}
-    </div>
-    <div class="card" style="text-align:center;padding:28px">
-      <div style="font-size:48px;font-weight:800;color:var(--accent)" id="fdCount">${limit}</div>
-      <div class="text-xs text-muted mb-16">残り秒数</div>
-      <button class="btn btn-primary w-full" id="fdRec" style="padding:18px;font-size:17px">🎤 録音を開始</button>
-    </div>
-    <div id="fdNote" class="text-xs text-muted" style="text-align:center"></div>
-  `;
-  $("fdrBack").onclick = function() {
-    if (confirm("中断しますか？")) { clearInterval(S._fdTimer); if (S._fdRec) { try { S._fdRec.stop(); } catch(e){} } S.screen='home'; render(); }
-  };
-
-  $("fdRec").onclick = async function() {
-    var btn = this;
-    btn.disabled = true; btn.textContent = "⏳ マイク準備中...";
-    try {
-      var rec = await recordWav(0, null, 'sttSeconds');
-      S._fdRec = rec;
-      var started = Date.now();
-      var left = limit;
-      btn.disabled = false;
-      btn.textContent = "⏹ 話し終えた";
-      btn.className = "btn btn-danger w-full";
-      if ($("fdNote")) $("fdNote").textContent = "時間いっぱい話しきりましょう";
-
-      var finish = async function(auto) {
-        clearInterval(S._fdTimer);
-        btn.disabled = true; btn.textContent = "⏳ 解析中...";
-        var elapsed = Math.max(1, Math.round((Date.now() - started) / 1000));
-        var wav = await rec.stop();
-        S._fdRec = null;
-        var text = '';
-        try { if (wav && wav.size > 44 && S.azureKey) text = await azureSTT(wav); } catch (e) { console.warn(e); }
-        var words = text ? text.trim().split(/\s+/).filter(Boolean).length : 0;
-        var fillers = fdFillerCount(text);
-        S.fdRuns.push({
-          round: round + 1, limit: limit, seconds: Math.min(elapsed, limit),
-          text: text, words: words,
-          wpm: Math.round(words / (Math.min(elapsed, limit) / 60)) || 0,
-          fillers: fillers,
-          fillerRate: words > 0 ? Math.round(fillers / words * 100) : 0,
-          auto: !!auto
-        });
-        renderFluencyRoundResult();
-      };
-
-      S._fdTimer = setInterval(function() {
-        left--;
-        if ($("fdCount")) $("fdCount").textContent = left;
-        if ($("fdBar")) $("fdBar").style.width = ((limit - left) / limit * 100) + '%';
-        if (left <= 5 && $("fdCount")) $("fdCount").style.color = 'var(--red)';
-        if (left <= 0) finish(true);
-      }, 1000);
-
-      btn.onclick = function() { finish(false); };
-    } catch (e) {
-      btn.disabled = false; btn.textContent = "🎤 録音を開始";
-      alert("マイクアクセスエラー: " + e.message);
-    }
-  };
-}
-
-function renderFluencyRoundResult() {
-  var r = S.fdRuns[S.fdRuns.length - 1];
-  var prev = S.fdRuns.length > 1 ? S.fdRuns[S.fdRuns.length - 2] : null;
-  var isLast = S.fdRuns.length >= 3;
-  var dWpm = prev ? r.wpm - prev.wpm : 0;
-  var dWords = prev ? r.words - prev.words : 0;
-
-  app.innerHTML = `
-    <div class="navbar"><div class="title">🔁 Round ${r.round} 結果</div></div>
-    <div class="summary-header">
-      <div class="score" style="color:var(--accent)">${r.wpm}</div>
-      <div class="label">WPM（${r.words}語 / ${r.seconds}秒）</div>
-    </div>
-    <div class="card">
-      <div class="stats-grid">
-        <div class="stat-card"><div class="val" style="color:${prev ? (dWpm>=0?'var(--green)':'var(--red)') : 'var(--accent)'}">${prev ? (dWpm>=0?'+':'')+dWpm : r.wpm}</div><div class="lbl">${prev?'WPM変化':'WPM'}</div></div>
-        <div class="stat-card"><div class="val" style="color:${r.fillerRate<=5?'var(--green)':r.fillerRate<=10?'var(--yellow)':'var(--red)'}">${r.fillerRate}%</div><div class="lbl">フィラー率</div></div>
-      </div>
-      ${prev ? `<div class="text-xs text-muted mt-8" style="text-align:center">語数 ${dWords>=0?'+':''}${dWords}語（内容が減っていないかの目安）</div>` : ''}
-      ${r.text ? `<div class="text-xs text-muted mt-12">🗣️ 認識結果</div><div class="text-sm mt-4">${esc(r.text)}</div>`
-               : `<div class="text-xs text-red mt-12">音声を認識できませんでした。Azure Speech キーを確認してください。</div>`}
-    </div>
-    ${isLast ? `<button class="btn btn-primary w-full mt-16 mb-16" id="fdAnalyze">📊 3回分を比較する（有料）</button>`
-             : `<button class="btn btn-primary w-full mt-16" id="fdNext">▶ Round ${r.round+1}（${FD_LIMITS[r.round]}秒）へ</button>
-                <div class="text-xs text-muted mt-8 mb-16" style="text-align:center">同じ話を、もっと短い時間で</div>`}
-  `;
-  if ($("fdNext")) $("fdNext").onclick = function() { S.fdRound++; startFluencyRound(); };
-  if ($("fdAnalyze")) $("fdAnalyze").onclick = analyzeFluency;
-}
-
-async function analyzeFluency() {
-  var runs = S.fdRuns;
-  app.innerHTML = '<div class="card" style="text-align:center;padding:40px"><div class="text-sm">📊 3回分を比較中...</div></div>';
-
-  var fb = null;
-  var hasText = runs.some(function(r){ return r.text && r.text.length > 10; });
-  if (hasText) {
-    try {
-      var body = runs.map(function(r){ return 'Round ' + r.round + ' (' + r.limit + 's limit, ' + r.words + ' words, ' + r.wpm + ' WPM):\n' + (r.text || '(no speech recognised)'); }).join('\n\n');
-      var raw = await geminiChat([{ role: 'user', content:
-`A learner told the SAME story three times under shrinking time limits (50s, 40s, 30s). This is the 4/3/2 fluency technique.
-
-Topic: ${S.fdTopic}
-
-${body}
-
-Judge whether the retellings actually improved. Speed alone is not improvement — check that the CONTENT survived.
-
-Score 0-100 for each:
-- "content": did the key information survive the compression? (dropping the point = low score)
-- "structure": did the telling get better organised?
-- "language": did wording get more accurate or natural?
-- "fluency": fewer hesitations, smoother delivery (judge from repetitions, restarts, filler words in the transcript)
-
-Also list, in Japanese:
-- "kept": what was successfully kept or improved (max 3, short)
-- "lost": what was dropped or got worse (max 3, short)
-- "advice": one concrete tip for next time (1-2 sentences)
-
-Respond in Japanese for all text fields.
-JSON: {"content":80,"structure":70,"language":65,"fluency":75,"kept":["..."],"lost":["..."],"advice":"..."}` }],
-        'JSON only.', true, false, null, 0.4);
-      fb = JSON.parse(raw.replace(/```json|```/g, '').trim());
-    } catch (e) { console.warn('fluency analysis failed', e); }
-  }
-
-  var wpms = runs.map(function(r){ return r.wpm; });
-  var gain = wpms[0] > 0 ? Math.round((wpms[2] - wpms[0]) / wpms[0] * 100) : 0;
-  var avgOf = function(o){ return Math.round(((o.content||0)+(o.structure||0)+(o.language||0)+(o.fluency||0))/4); };
-  var overall = fb ? avgOf(fb) : Math.max(0, Math.min(100, 50 + gain));
-  var col = overall >= 80 ? 'var(--green)' : overall >= 60 ? 'var(--yellow)' : 'var(--red)';
-
-  updateStreak();
-  saveSession({ mode: 'fluency', topic: '🔁 ' + (S.fdTopicLabel || '4/3/2'), level: S.fdLevel, score: overall,
-                wordsPerMin: wpms[2], minutes: 4 });
-  addToCumulativeCost(calcSessionTotal());
-
-  var maxWpm = Math.max.apply(null, wpms.concat([1]));
-  var bars = runs.map(function(r, i) {
-    var h = Math.round(r.wpm / maxWpm * 100);
-    return '<div style="flex:1;text-align:center">' +
-      '<div style="height:110px;display:flex;align-items:flex-end;justify-content:center">' +
-        '<div style="width:70%;height:' + h + '%;background:linear-gradient(180deg,#f472b6,#ec4899);border-radius:6px 6px 0 0;min-height:4px"></div>' +
-      '</div>' +
-      '<div style="font-weight:700;color:#ec4899;font-size:15px">' + r.wpm + '</div>' +
-      '<div class="text-xs text-muted">' + r.limit + '秒 / ' + r.words + '語</div>' +
-      '<div class="text-xs" style="color:' + (r.fillerRate<=5?'#059669':r.fillerRate<=10?'#f59e0b':'#dc2626') + '">filler ' + r.fillerRate + '%</div>' +
-    '</div>';
-  }).join('');
-
-  app.innerHTML = `
-    <div class="navbar"><div class="title">🔁 4/3/2 完了</div></div>
-    <div class="summary-header">
-      <div class="score" style="color:${col}">${overall}</div>
-      <div class="label">総合${gain !== 0 ? ` ・ WPM ${gain>=0?'+':''}${gain}%` : ''}</div>
-    </div>
-
-    <div class="card">
-      <div class="text-sm" style="font-weight:600;margin-bottom:12px">📈 3回の推移</div>
-      <div style="display:flex;gap:8px;align-items:flex-end">${bars}</div>
-    </div>
-
-    ${fb ? `<div class="card">
-      <div class="text-sm" style="font-weight:600;margin-bottom:12px">🔍 内容の評価</div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center">
-        ${[['内容',fb.content],['構成',fb.structure],['表現',fb.language],['流暢さ',fb.fluency]].map(function(x){
-          var c = (x[1]||0)>=75?'var(--green)':(x[1]||0)>=55?'var(--yellow)':'var(--red)';
-          return '<div><div style="font-weight:700;font-size:18px;color:'+c+'">'+(x[1]||0)+'</div><div class="text-xs text-muted">'+x[0]+'</div></div>';
-        }).join('')}
-      </div>
-      ${(fb.kept||[]).length ? '<div class="text-xs mt-16" style="color:var(--green);font-weight:600">✅ 良くなった点</div>' + (fb.kept||[]).map(function(k){ return '<div class="text-xs text-muted mt-4">・'+esc(k)+'</div>'; }).join('') : ''}
-      ${(fb.lost||[]).length ? '<div class="text-xs mt-12" style="color:var(--red);font-weight:600">⚠️ 落ちた点</div>' + (fb.lost||[]).map(function(k){ return '<div class="text-xs text-muted mt-4">・'+esc(k)+'</div>'; }).join('') : ''}
-      ${fb.advice ? '<div class="tip mt-12">💡 '+esc(fb.advice)+'</div>' : ''}
-    </div>` : '<div class="card"><div class="text-sm text-muted" style="text-align:center">音声が認識できなかったため、内容の比較はできませんでした</div></div>'}
-
-    <div class="card">
-      <div class="text-sm" style="font-weight:600;margin-bottom:8px">🗣️ 各回の発話</div>
-      ${runs.map(function(r){ return '<div style="padding:8px 0;border-bottom:1px solid var(--border)">' +
-        '<div class="text-xs text-muted">Round '+r.round+'（'+r.limit+'秒）</div>' +
-        '<div class="text-sm mt-4">'+esc(r.text || '(認識なし)')+'</div></div>'; }).join('')}
-    </div>
-
-    ${calcCostHTML()}
-    <button class="btn btn-primary w-full mt-16" id="fdHome">ホームに戻る</button>
-    <button class="btn btn-secondary w-full mt-8 mb-16" id="fdAgain">もう一度（新しいお題）</button>
-  `;
-  $("fdHome").onclick = function() { S.screen = 'home'; render(); };
-  $("fdAgain").onclick = function() { initFluency(); };
-}
-
-// ═══════════════════════════════════
 // PRONUNCIATION WEAK WORDS
 // ═══════════════════════════════════
 
@@ -3358,6 +3019,604 @@ function renderPronDrillSummary() {
   `;
   $("pdsBack").onclick = function() { renderPronPractice(); };
   $("pdsHome").onclick = function() { S.screen = 'home'; render(); };
+}
+
+function pronWordsHTML(words, small) {
+  if (!words || !words.length) return '';
+  var fs = small ? '13px' : '15px';
+  return '<div style="margin-top:10px;line-height:2.2;font-size:' + fs + ';display:flex;flex-wrap:wrap;gap:2px 6px">' +
+    words.map(function(w) {
+      var wpa = w.PronunciationAssessment || w;
+      var wacc = wpa.AccuracyScore != null ? wpa.AccuracyScore : 0;
+      var errType = wpa.ErrorType || 'None';
+      var color = errType === 'Omission' ? '#9ca3af' : errType === 'Insertion' ? '#f59e0b' : wacc >= 80 ? '#059669' : wacc >= 50 ? '#f59e0b' : '#dc2626';
+      var dec = errType === 'Omission' ? 'line-through' : 'none';
+      var label = errType === 'Omission' ? '(未発話)' : '';
+      return '<span style="color:' + color + ';text-decoration:' + dec + ';font-weight:600" title="' + Math.round(wacc) + '点">' + esc(w.Word || '') + label + '</span>';
+    }).join('') + '</div>';
+}
+
+// ═══════════════════════════════════
+// 🌙 EVENING COACHING MODE (weakness-driven)
+// ═══════════════════════════════════
+function _coachLoading(t) {
+  return '<div style="text-align:center;padding:60px 0"><div class="typing" style="justify-content:center;margin-bottom:16px"><span></span><span></span><span></span></div><div class="text-sm text-muted">' + t + '</div></div>';
+}
+
+// Compute the 6 skill scores from the last 30 days (mirrors 学習分析)
+function getSkillScores() {
+  var hist = getHistory();
+  var now = Date.now(), DAY = 86400000;
+  var month1 = hist.filter(function(h){ return now - new Date(h.date).getTime() < 30*DAY; });
+  var ftHist = month1.filter(function(h){ return (h.mode==='freetalk'||h.mode==='describe') && h.grammar > 0; });
+  var shHist = month1.filter(function(h){ return h.mode==='shadow' && h.accuracy > 0; });
+  function av(arr, key){ var f = arr.filter(function(h){ return h[key] > 0; }); return f.length ? Math.round(f.reduce(function(a,h){ return a+h[key]; },0)/f.length) : 0; }
+  var speed = (function(){
+    var a = month1.filter(function(h){ return (h.mode==='freetalk'||h.mode==='flash') && h.avgResponseTime > 0; });
+    if (!a.length) return 0;
+    var avgResp = a.reduce(function(x,h){ return x+h.avgResponseTime; },0)/a.length;
+    var w = a.filter(function(h){ return h.wordsPerMin > 0; });
+    var wpm = w.length ? w.reduce(function(x,h){ return x+h.wordsPerMin; },0)/w.length : 0;
+    var speedScore = Math.max(0, Math.min(100, Math.round(100 - (avgResp - 5000)/250)));
+    var wpmScore = wpm > 0 ? Math.min(100, Math.round(wpm*0.8)) : speedScore;
+    return Math.round(speedScore*0.4 + wpmScore*0.6);
+  })();
+  return [
+    { key:'pron',    name:'発音',   val: av(shHist,'accuracy') },
+    { key:'fluency', name:'流暢さ', val: av(shHist,'fluency') },
+    { key:'grammar', name:'文法',   val: av(ftHist,'grammar') },
+    { key:'vocab',   name:'語彙',   val: av(ftHist,'vocabulary') },
+    { key:'natural', name:'自然さ', val: av(ftHist,'naturalness') },
+    { key:'speed',   name:'瞬発力', val: speed },
+  ];
+}
+function getWeakestSkill() {
+  var s = getSkillScores().filter(function(x){ return x.val > 0; });
+  if (!s.length) return null;
+  return s.reduce(function(a,b){ return a.val <= b.val ? a : b; });
+}
+
+// What did the learner practice TODAY? (used to make evening coaching follow the morning)
+function getTodayPractice() {
+  var today = localDateKey();
+  var marker = null;
+  try { marker = JSON.parse(localStorage.getItem("ett_today") || "null"); } catch(e) {}
+  if (marker && marker.date !== today) marker = null;
+  var mistakes = getMistakes().filter(function(m){ return (m.date || '').slice(0,10) === today; });
+  var pron = getPronWeakWords().filter(function(w){ return (w.lastDate || '').slice(0,10) === today; });
+  var sessions = getHistory().filter(function(h){ return (h.date || '').slice(0,10) === today; });
+  // Resolve the morning theme robustly: prefer the marker, else derive from today's
+  // actual sessions (Free Talk topic is the most content-bearing). This keeps the
+  // evening on-theme even if the marker is missing (e.g. morning run on an older build).
+  var themeLabel = marker ? (marker.topicLabel || marker.themeLabel || '') : '';
+  if (!themeLabel && sessions.length) {
+    var ft = sessions.filter(function(h){ return h.mode === 'freetalk' && h.topic; });
+    var src = ft.length ? ft[ft.length-1] : null;
+    if (!src) {
+      var withTopic = sessions.filter(function(h){ return h.topic && h.topic !== 'Description' && h.topic !== 'Shadowing' && h.mode !== 'coach'; });
+      src = withTopic.length ? withTopic[withTopic.length-1] : null;
+    }
+    if (src && src.topic) themeLabel = src.topic;
+  }
+  return { today:today, marker:marker, mistakes:mistakes, pron:pron, sessions:sessions, themeLabel:themeLabel, has: !!(marker || mistakes.length || pron.length || sessions.length) };
+}
+
+function initCoach() {
+  var tp = getTodayPractice();
+  var weak = getWeakestSkill();
+  var weakKey = weak ? weak.key : 'fluency';
+  var weakName = weak ? weak.name : '流暢さ';
+
+  // Block selection. In "daily" mode we bias toward the morning's material.
+  var block;
+  if (tp.pron.length >= 1 && S.azureKey) {
+    block = 'pron';                                   // reinforce this morning's mispronounced words
+  } else if (weakKey === 'fluency' || weakKey === 'speed') {
+    block = 'fluency';
+  } else if (weakKey === 'pron') {
+    block = S.azureKey ? 'pron' : 'fluency';
+  } else {
+    block = 'upgrade';                                // grammar / vocab / natural
+  }
+
+  S.coach = {
+    active:true, view:'intro', weakKey:weakKey, weakName:weakName, block:block,
+    daily: tp.has,
+    themeLabel: tp.themeLabel || '',
+    themeName:  tp.marker ? (tp.marker.themeLabel || '') : '',
+    todayPronWords: tp.pron.map(function(w){ return w.word; }),
+    data:{}, startTime:Date.now()
+  };
+  S.cost = { sttSeconds:0, pronSeconds:0, ttsChars:0, geminiInTokens:0, geminiOutTokens:0, searchCalls:0 };
+  S.screen = 'coach';
+  renderCoachIntro();
+}
+
+function renderCoachCurrent() {
+  var v = (S.coach && S.coach.view) || 'intro';
+  if (v === 'review') renderCoachReview();
+  else if (v === 'block') startCoachBlock();
+  else if (v === 'wrap') renderCoachWrap();
+  else renderCoachIntro();
+}
+
+function renderCoachIntro() {
+  S.coach.view = 'intro';
+  var q = getReviewQueue().length;
+  var themed = S.coach.daily && S.coach.themeLabel;
+  // Daily → 総ざらい parts; else → single block label
+  var dailyParts = [];
+  if (S.coach.daily) {
+    dailyParts.push('✨ 言い換え（朝のテーマ）');
+    if (S.azureKey) dailyParts.push('🎧 発音（今朝の苦手単語）');
+    dailyParts.push('⚡ 4/3/2 で締め');
+  }
+  var blockLabel = S.coach.daily
+    ? dailyParts.join(' → ')
+    : (S.coach.block==='pron' ? '🎧 発音の集中練習（録音採点' + (S.coach.todayPronWords.length ? '・今朝の苦手単語' : '') + '）' : S.coach.block==='fluency' ? '⚡ 4/3/2 フリューエンシー（90→60→40秒）' + (themed ? '・朝のテーマで' : '') : '✨ 言い換えラダー（B1→B2に引き上げ）' + (themed ? '・朝のテーマで' : ''));
+  var lead = S.coach.daily
+    ? ('今朝の練習' + (S.coach.themeLabel ? '「' + esc(S.coach.themeLabel) + '」' : '') + 'の内容を、夜にもう一度なぞって定着させます。')
+    : (getWeakestSkill() ? '今日は朝の練習が見つからないので、弱点データから組みました。' : 'まだデータが少ないので、まずは流暢さを鍛えます。');
+  app.innerHTML =
+    '<div class="navbar"><button class="back" id="coBack">←</button><div class="title">🌙 夜のコーチング</div></div>' +
+    '<div class="card" style="background:linear-gradient(135deg,#e0e7ff,#c7d2fe);border:none">' +
+      '<div class="text-sm" style="font-weight:700">' + (S.coach.daily ? '今朝の復習コーチング（約15分）' : '今夜のメニュー（約15分）') + '</div>' +
+      '<div class="text-xs mt-8" style="color:#1a2a3a">' + lead + '</div>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div style="padding:10px 0;border-bottom:1px solid var(--border)"><strong>① 復習</strong> <span class="text-xs text-muted">' + (q>0 ? q+'問（今日〜直近3日の間違い）' : '（今日は対象なし・スキップ）') + '</span></div>' +
+      '<div style="padding:10px 0;border-bottom:1px solid var(--border)"><strong>② ' + (S.coach.daily ? '朝の総ざらい' : ('強化：' + esc(S.coach.weakName))) + '</strong><div class="text-xs text-muted">' + blockLabel + '</div></div>' +
+      '<div style="padding:10px 0"><strong>③ 仕上げ</strong> <span class="text-xs text-muted">今日の要点＋目標表現を復習へ</span></div>' +
+    '</div>' +
+    (S.coach.block==='pron' && !S.azureKey ? '<p class="text-xs text-red" style="text-align:center">⚠️ 発音採点にはAzure Speechキーが必要です</p>' : '') +
+    '<button class="btn btn-primary w-full mt-16" id="coStart">🌙 スタート</button>' +
+    '<button class="btn btn-ghost w-full mt-8 mb-16" id="coHome">ホームに戻る</button>';
+  $("coBack").onclick = $("coHome").onclick = function(){ S.coach.active=false; S.screen='home'; render(); };
+  $("coStart").onclick = function(){ if (getReviewQueue().length > 0) startCoachReview(); else startCoachBlock(); };
+}
+
+// ── Phase 1: Review ──
+function startCoachReview() {
+  S.coach.view = 'review';
+  S.coach.data.rq = getReviewQueue().slice(0, 5);
+  S.coach.data.rqAll = getMistakes();
+  S.coach.data.rqIdx = 0;
+  renderCoachReview();
+}
+function renderCoachReview() {
+  var q = S.coach.data.rq, i = S.coach.data.rqIdx || 0, all = S.coach.data.rqAll || [];
+  if (!q || i >= q.length) { startCoachBlock(); return; }
+  var m = q[i];
+  var realIdx = all.findIndex(function(x){ return x.corrected===m.corrected && x.date===m.date; });
+  var isChallenge = m.mode==='challenge';
+  var parts = isChallenge ? m.corrected.split(' — ') : null;
+  var correctText = isChallenge ? (parts[0]||m.corrected) : m.corrected;
+  var context = isChallenge ? (parts[1]||'') : (m.explanation||'');
+  var label = isChallenge ? '💡 覚えたい表現' : m.mode==='flash' ? '⚡ Flash 修正' : m.mode==='describe' ? '🎨 Description 修正' : '🗣️ Free Talk 修正';
+  app.innerHTML =
+    '<div class="navbar"><button class="back" id="crBack">←</button><div class="title">① 復習 ' + (i+1) + '/' + q.length + '</div></div>' +
+    '<div class="progress-bar"><div class="progress-fill" style="width:' + (i/q.length*100).toFixed(0) + '%"></div></div>' +
+    '<div class="card" style="padding:24px;text-align:center">' +
+      '<div class="text-xs text-muted mb-12">' + label + '</div>' +
+      '<div style="font-size:20px;font-weight:700;color:var(--accent);line-height:1.6;margin-bottom:16px">' + esc(correctText) + '</div>' +
+      '<button class="btn btn-ghost btn-sm cr-speak" data-text="' + esc(correctText).replace(/"/g,'&quot;') + '" style="color:var(--accent);margin-bottom:12px">🔊 発音を聞く</button>' +
+      (context ? '<div class="text-xs text-muted">' + esc(context) + '</div>' : '') +
+    '</div>' +
+    '<div class="text-xs text-muted mb-8" style="text-align:center">この表現を覚えましたか？</div>' +
+    '<div class="flex gap-8"><button class="btn btn-secondary w-full" id="crHard">😓 まだ</button><button class="btn btn-primary w-full" id="crEasy">✅ 覚えた</button></div>';
+  $("crBack").onclick = function(){ if(confirm("コーチングを中断しますか？")){ S.coach.active=false; S.screen='home'; render(); } };
+  document.querySelectorAll('.cr-speak').forEach(function(b){ b.onclick = function(){ speakBrowser(this.dataset.text); }; });
+  $("crHard").onclick = function(){ if(realIdx>=0) resetMistakeTimer(realIdx); S.coach.data.rqIdx++; renderCoachReview(); };
+  $("crEasy").onclick = function(){ if(realIdx>=0) markReviewed(realIdx); S.coach.data.rqIdx++; renderCoachReview(); };
+}
+
+// ── Phase 2 ──
+// Daily (morning practice exists) → "総ざらい": touch each morning part in sequence.
+// Fallback (no morning practice) → a single weakness block.
+function startCoachBlock() {
+  S.coach.view = 'block';
+  if (S.coach.daily) {
+    var plan = [];
+    plan.push('upgrade');                 // 会話・描写の復習（朝のテーマで言い換え）
+    if (S.azureKey) plan.push('pron');    // Shadowing復習（今朝の苦手単語）
+    plan.push('432');                     // 流暢さの締め（4/3/2）
+    S.coach.plan = plan;
+    S.coach.partIdx = 0;
+    startCoachPart();
+  } else {
+    S.coach.plan = null;
+    if (S.coach.block === 'pron' && S.azureKey) startCoachPron();
+    else if (S.coach.block === 'fluency') startCoach432();
+    else startCoachUpgrade();
+  }
+}
+// Chain driver for the 総ざらい sequence
+function startCoachPart() {
+  var plan = S.coach.plan || [];
+  var i = S.coach.partIdx || 0;
+  if (i >= plan.length) { startCoachWrap(); return; }
+  var part = plan[i];
+  if (part === 'upgrade') startCoachUpgrade();
+  else if (part === 'pron') startCoachPron();
+  else if (part === '432') startCoach432();
+  else advanceCoachPart();
+}
+function advanceCoachPart() { S.coach.partIdx = (S.coach.partIdx || 0) + 1; startCoachPart(); }
+// A block finished: advance the chain, or go to wrap in single-block mode
+function coachPartDone() {
+  if (S.coach.plan) advanceCoachPart();
+  else startCoachWrap();
+}
+
+// ── 4/3/2 Fluency ──
+async function startCoach432() {
+  if (!srSupported()) { if (S.coach.plan) { coachPartDone(); return; } startCoachUpgrade(); return; }  // needs speech recognition
+  app.innerHTML = _coachLoading('🎯 話題を準備中...');
+  var lvl = S.ftLevel || 'B1';
+  // Follow the morning theme when available; otherwise pick a random topic
+  var topicArea = S.coach.themeLabel;
+  if (!topicArea) {
+    var topics = FT_ALL_TOPICS.filter(function(t){ return !t.id.startsWith('si_') && t.prompt!=='__CUSTOM__' && !t.prompt.startsWith('__NEWS') && t.id!=='free_random' && t.id!=='free_any'; });
+    topicArea = (topics[Math.floor(Math.random()*topics.length)] || {}).label || 'daily life';
+  }
+  try {
+    var raw = await geminiChat([{ role:'user', content:'Create ONE concrete speaking cue for a ' + lvl + ' Japanese English learner to talk about for 90 seconds. Topic area: ' + topicArea + '. Make it personal and easy to start. Return JSON: {"cue_ja":"日本語でお題（具体的に1文）","cue_en":"English version"}' }], "JSON only.", true);
+    var d = safeJSON(raw);
+    S.coach.data.cue = d.cue_ja || (topicArea + 'について話してください');
+    S.coach.data.cueEn = d.cue_en || '';
+  } catch(e) { S.coach.data.cue = (topicArea || '最近あった出来事') + 'について話してください'; S.coach.data.cueEn = ''; }
+  S.coach.data.round = 0;
+  // Azure STT (REST) caps a single utterance at ~60s, so keep rounds under that
+  // unless Web Speech (no cap) is explicitly selected.
+  S.coach.data.times = (S.srMode === 'webspeech') ? [90, 60, 40] : [55, 40, 30];
+  S.coach.data.wpm = [];
+  S.coach.data.transcripts = [];
+  renderCoach432();
+}
+function renderCoach432() {
+  var r = S.coach.data.round || 0;
+  if (r >= 3) { renderCoach432Summary(); return; }
+  var secs = S.coach.data.times[r];
+  app.innerHTML =
+    '<div class="navbar"><button class="back" id="c4Back">←</button><div class="title">⚡ 4/3/2 (' + (r+1) + '/3)</div></div>' +
+    '<div class="card" style="padding:24px">' +
+      '<div class="text-xs text-accent" style="font-weight:600">同じ話題を ' + secs + '秒 で話しきる</div>' +
+      '<div class="text-sm mt-8" style="font-weight:600;line-height:1.7">' + esc(S.coach.data.cue) + '</div>' +
+      (S.coach.data.cueEn ? '<div class="text-xs text-muted mt-8">' + esc(S.coach.data.cueEn) + '</div>' : '') +
+      (r>0 ? '<div class="text-xs text-muted mt-12">前回: ' + (S.coach.data.wpm[r-1]||0) + ' WPM ／ 同じ内容をより速く・スムーズに！</div>' : '') +
+    '</div>' +
+    '<div class="card" style="text-align:center;padding:24px">' +
+      '<div id="c4Timer" style="font-size:40px;font-weight:800;color:var(--accent)">' + secs + '</div>' +
+      '<div class="text-xs text-muted mb-16">秒</div>' +
+      '<button class="mic-btn idle" id="c4Mic" style="margin:0 auto;display:flex">🎤</button>' +
+      '<div class="text-xs text-muted mt-8">タップで開始／もう一度タップで終了</div>' +
+    '</div>' +
+    '<div id="c4Result" class="hidden"></div>';
+  $("c4Back").onclick = function(){ if(confirm("コーチングを中断しますか？")){ srCancel(); S.coach.active=false; S.screen='home'; render(); } };
+  var timer = null, startedAt = 0;
+  $("c4Mic").onclick = function() {
+    var btn = this;
+    if (srIsActive()) {
+      btn.className = 'mic-btn processing'; btn.textContent = '⏳';
+      if (timer) clearInterval(timer);
+      srStop();
+    } else {
+      var started = srStart(function(text){
+        if (timer) clearInterval(timer);
+        var spoken = startedAt ? (Date.now()-startedAt)/1000 : secs;
+        if (spoken <= 0) spoken = secs;
+        var wc = (text||'').trim().split(/\s+/).filter(Boolean).length;
+        var wpm = Math.round(wc/(spoken/60));
+        S.coach.data.wpm[r] = wpm;
+        S.coach.data.transcripts[r] = text || '';
+        if ($("c4Mic")) { $("c4Mic").className = 'mic-btn idle'; $("c4Mic").textContent = '🎤'; }
+        $("c4Result").classList.remove('hidden');
+        $("c4Result").innerHTML =
+          '<div class="card" style="text-align:center">' +
+            '<div style="font-size:28px;font-weight:800;color:var(--accent)">' + wpm + ' WPM</div>' +
+            '<div class="text-xs text-muted">' + wc + '語 / ' + Math.round(spoken) + '秒</div>' +
+            '<div class="text-sm mt-8" style="text-align:left">' + esc(text||'(認識なし)') + '</div>' +
+            '<button class="btn btn-primary w-full mt-16" id="c4Next">' + (r<2 ? '次のラウンド (' + S.coach.data.times[r+1] + '秒) →' : '結果を見る →') + '</button>' +
+          '</div>';
+        $("c4Next").onclick = function(){ S.coach.data.round++; renderCoach432(); };
+      });
+      if (started) {
+        btn.className = 'mic-btn recording'; btn.textContent = '⏹';
+        startedAt = Date.now();
+        var remain = secs;
+        timer = setInterval(function(){
+          remain--;
+          if ($("c4Timer")) $("c4Timer").textContent = Math.max(0, remain);
+          if (remain <= 0) {
+            clearInterval(timer);
+            if (srIsActive()) { if ($("c4Mic")) { $("c4Mic").className = 'mic-btn processing'; $("c4Mic").textContent = '⏳'; } srStop(); }
+          }
+        }, 1000);
+      }
+    }
+  };
+}
+function renderCoach432Summary() {
+  var w = S.coach.data.wpm || [];
+  var last = w.length ? (w[w.length-1]||0) : 0;
+  var improved = w.length >= 2 && last >= (w[0]||0);
+  var doneLabel = (S.coach.plan ? '次へ →' : '仕上げへ →');
+  app.innerHTML =
+    '<div class="navbar"><div class="title">⚡ 4/3/2 完了</div></div>' +
+    '<div class="summary-header"><div class="score" style="color:var(--accent)">' + last + '</div><div class="label">最終ラウンド WPM</div></div>' +
+    '<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;gap:8px">' +
+      [0,1,2].map(function(k){ return '<div><div style="font-weight:700;font-size:18px">' + (w[k]!=null?w[k]:'-') + '</div><div class="text-xs text-muted">' + S.coach.data.times[k] + '秒</div></div>'; }).join('') +
+    '</div><div class="text-xs mt-8" style="text-align:center;color:' + (improved?'var(--green)':'var(--muted)') + '">' + (improved ? '🎉 繰り返すほど速く滑らかに！' : '速度は毎日続けると伸びます。') + '</div></div>' +
+    '<div class="card" id="c4EvalCard"><div class="text-sm" style="font-weight:600;margin-bottom:8px">🧠 内容・要約力の評価</div>' +
+      '<div id="c4Eval"><div class="typing" style="justify-content:center"><span></span><span></span><span></span></div><div class="text-xs text-muted" style="text-align:center">同じ話題を段階的に端的にまとめ直せているか分析中...</div></div>' +
+    '</div>' +
+    '<div id="c4After"></div>';
+  // Evaluate content + summarization progression (async); fall back to just the button
+  evaluateCoach432(doneLabel);
+}
+
+function _c4NextButton(label) {
+  var el = $("c4After");
+  if (!el) return;
+  el.innerHTML = '<button class="btn btn-primary w-full mt-16" id="c4Done">' + label + '</button>';
+  $("c4Done").onclick = function(){ coachPartDone(); };
+}
+
+async function evaluateCoach432(doneLabel) {
+  var tr = S.coach.data.transcripts || [];
+  var times = S.coach.data.times || [55,40,30];
+  var spoken = tr.filter(function(t){ return t && t.trim().split(/\s+/).filter(Boolean).length >= 2; });
+  // Not enough speech to evaluate content
+  if (spoken.length === 0) {
+    if ($("c4Eval")) $("c4Eval").innerHTML = '<div class="text-xs text-muted" style="text-align:center">音声が十分に認識できなかったため、内容評価はスキップしました。</div>';
+    _c4NextButton(doneLabel);
+    return;
+  }
+  var lvl = S.ftLevel || 'B1';
+  var cue = S.coach.data.cue || '';
+  var roundsText = tr.map(function(t,i){ return 'Round ' + (i+1) + ' (' + times[i] + 's): "' + (t || '(no speech)') + '"'; }).join('\n');
+  // Pace-aware target: the model answer is sized in WORDS to the learner's OWN speaking
+  // rate, not to native-speaker seconds. (A time label is misleading when the learner
+  // speaks slower than TTS.) Target = what they could say in the final slot at their pace.
+  var wpms = (S.coach.data.wpm || []).filter(function(x){ return typeof x === 'number' && x > 0; });
+  var maxWpm = wpms.length ? Math.max.apply(null, wpms) : 0;
+  var lastWpm = (S.coach.data.wpm || [])[times.length-1] || 0;
+  var tFinal = times[times.length-1];
+  var lastTr = (tr[tr.length-1] || '').trim();
+  var wcFinal = lastTr ? lastTr.split(/\s+/).filter(Boolean).length : 0;
+  var paceForTarget = maxWpm > 0 ? maxWpm : 70;      // learner's best demonstrated pace
+  var targetWords = Math.max(25, Math.round(paceForTarget * tFinal / 60));
+  var fullWords = Math.round(140 * tFinal / 60);     // a fluent speaker filling the full slot (~140 wpm)
+  try {
+    var raw = await geminiChat([{ role:'user', content:
+'A ' + lvl + ' Japanese learner did a 4/3/2 fluency drill: they spoke about the SAME topic 3 times with DECREASING time (' + times.join('s → ') + 's), so each round should keep the key content but become more concise and better organized.\n\n' +
+'Topic (Japanese cue): ' + cue + '\n\n' + roundsText + '\n\n' +
+'Evaluate on a 0-100 scale:\n' +
+'- content: Did they say relevant, meaningful things about the topic? Judge the richest round.\n' +
+'- grammar: Grammatical accuracy across the rounds.\n' +
+'- conciseness: THE KEY CRITERION. As the time shrank, did they successfully condense the SAME core message — keeping the essential points while cutting filler and improving structure? HIGH = the last round reads like a tight, well-organized summary of the first. LOW = they merely got cut off, dropped key information, rambled, or just repeated the long version without tightening it.\n' +
+'List up to 2 corrections (real grammar errors only; empty if none).\n' +
+'Also provide TWO model answers on the same topic at ' + lvl + ' level:\n' +
+'- "model_short": a concise, well-organized version, about ' + targetWords + ' words (roughly what the learner could actually say in the final ' + tFinal + '-second round AT THEIR OWN pace of ~' + (maxWpm||70) + ' wpm — do NOT size it to a fast native pace). Keep the key points; tighter than what they said.\n' +
+'- "model_full": a RICHER version that a fluent speaker would say to fill the whole ' + tFinal + ' seconds at a natural pace (about ' + fullWords + ' words). Build on the SAME topic but ADD substance: a concrete example, a reason, a detail, and a natural closing — show how to expand the idea, not just pad it.\n' +
+'- "model_full_note": one short Japanese line naming what was added to expand it (例: 具体例・理由・締めの一言).\n\n' +
+'Return JSON ONLY:\n' +
+'{"content":{"score":75,"note":"日本語で一言"},"grammar":{"score":75,"note":"日本語で一言"},"conciseness":{"score":75,"note":"日本語で、段階を追って端的にまとめ直せているかの講評"},"corrections":[{"original":"","corrected":"","explanation":"日本語"}],"model_short":"...","model_full":"...","model_full_note":"日本語で一言","comment":"日本語で総評（良い点＋次の一歩）"}'
+    }], "Fluency drill examiner. JSON only.", true);
+    var ev = safeJSON(raw);
+    var cl = function(v){ v = Math.round(v||0); return Math.max(0, Math.min(100, v)); };
+    var sC = cl(ev.content && ev.content.score), sG = cl(ev.grammar && ev.grammar.score), sS = cl(ev.conciseness && ev.conciseness.score);
+    var overall = Math.round(sC*0.35 + sG*0.25 + sS*0.40); // summarization weighted highest
+    S.coach.data.blockScore = overall;
+    S.coach.data.c432eval = { content:sC, grammar:sG, conciseness:sS, overall:overall };
+    // Corrections → review queue
+    var corrections = Array.isArray(ev.corrections) ? ev.corrections.filter(function(c){ return c && c.corrected; }).slice(0,2) : [];
+    corrections.forEach(function(c){ addMistake({ original:c.original||'', corrected:c.corrected, explanation:c.explanation||'', source:(cue||'').slice(0,60), mode:'freetalk' }); });
+    var cell = function(label, val, note){
+      var col = val>=80?'var(--green)':val>=60?'var(--yellow)':'var(--red)';
+      return '<div style="text-align:center"><div style="font-weight:700;color:' + col + '">' + val + '</div><div class="text-xs text-muted">' + label + '</div>' + (note ? '<div class="text-xs text-muted" style="margin-top:2px">' + esc(note) + '</div>' : '') + '</div>';
+    };
+    if ($("c4Eval")) {
+      $("c4Eval").innerHTML =
+        '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">' +
+          cell('内容', sC, ev.content && ev.content.note) +
+          cell('文法', sG, ev.grammar && ev.grammar.note) +
+          cell('要約力', sS, '') +
+        '</div>' +
+        '<div class="tip mt-12" style="text-align:left"><strong>📝 要約力（段階的に端的にまとめ直せたか）:</strong><br>' + esc((ev.conciseness && ev.conciseness.note) || '') + '</div>' +
+        (corrections.length ? '<div class="text-xs mt-12" style="color:var(--red)">🔄 修正（復習に追加）:</div>' + corrections.map(function(c){ return '<div style="padding:4px 0"><div class="text-sm"><span class="text-red">✗</span> ' + esc(c.original||'') + '</div><div class="text-sm"><span class="text-green">✓</span> ' + esc(c.corrected) + '</div></div>'; }).join('') : '') +
+        '<div class="text-xs text-muted mt-12">📊 最終ラウンド: <strong>' + wcFinal + '語</strong> / ' + tFinal + '秒（≈' + (lastWpm||0) + ' WPM）　目標の量: <strong>約' + targetWords + '語</strong></div>' +
+        (wcFinal > 0 && wcFinal < targetWords * 0.7 ? '<div class="tip mt-8" style="text-align:left">⏱️ 同じ' + tFinal + '秒で、あなたのペースならもう少し内容を詰められます（今は間やためらいが多いかも）。下の例くらいの量を目安に。</div>' : '') +
+        (ev.model_short ? '<div class="text-xs mt-12" style="color:var(--accent)">✨ 引き締め版（同じ内容を端的に・約' + targetWords + '語）:</div><div class="text-sm mt-4" style="color:var(--accent)">' + esc(ev.model_short) + '</div><button class="btn-ghost btn-sm c4-speak" data-text="' + esc(ev.model_short).replace(/"/g,'&quot;') + '" style="color:var(--accent)">🔊 聞く（ゆっくり）</button>' : '') +
+        (ev.model_full ? '<div style="margin-top:14px;padding:12px 14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px">' +
+          '<div class="text-xs" style="color:var(--green);font-weight:600">🌱 膨らませ版（AIなら' + tFinal + '秒フルにこう話す・約' + fullWords + '語）:</div>' +
+          '<div class="text-sm mt-4" style="color:#065f46">' + esc(ev.model_full) + '</div>' +
+          (ev.model_full_note ? '<div class="text-xs text-muted mt-4">➕ ' + esc(ev.model_full_note) + '</div>' : '') +
+          '<button class="btn-ghost btn-sm c4-speak" data-text="' + esc(ev.model_full).replace(/"/g,'&quot;') + '" style="color:var(--green)">🔊 聞く</button>' +
+        '</div>' : '') +
+        (ev.comment ? '<div class="text-xs text-muted mt-12">' + esc(ev.comment) + '</div>' : '');
+      document.querySelectorAll('.c4-speak').forEach(function(b){ b.onclick = function(){ if(window.speechSynthesis){ speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(this.dataset.text); u.lang='en-US'; u.rate=0.9; speechSynthesis.speak(u); } }; });
+    }
+  } catch(e) {
+    if ($("c4Eval")) $("c4Eval").innerHTML = '<div class="text-xs text-red">内容評価に失敗しました: ' + esc(e.message) + '</div>';
+  }
+  _c4NextButton(doneLabel);
+}
+
+// ── 言い換えラダー (upgrade) ──
+function startCoachUpgrade() {
+  S.coach.data.upIdx = 0;
+  S.coach.data.upCount = S.coach.plan ? 1 : 2;  // shorter when part of the 総ざらい chain
+  renderCoachUpgrade();
+}
+async function renderCoachUpgrade() {
+  var i = S.coach.data.upIdx || 0;
+  if (i >= (S.coach.data.upCount || 2)) { coachPartDone(); return; }
+  app.innerHTML = _coachLoading('✨ お題を準備中...');
+  var lvl = S.ftLevel || 'B1';
+  var focusMap = { grammar:'grammatical accuracy (tenses, articles, agreement)', vocab:'richer vocabulary and natural collocations', natural:'natural, native-like phrasing' };
+  var focus = focusMap[S.coach.weakKey] || 'natural phrasing';
+  var themeCtx = S.coach.themeLabel ? ' Relate the situation to the theme "' + S.coach.themeLabel + '" (what they practiced this morning).' : '';
+  try {
+    var raw0 = await geminiChat([{ role:'user', content:'Give ONE short, concrete speaking prompt for a ' + lvl + ' Japanese learner — a real everyday situation to respond to in 1-2 English sentences.' + themeCtx + ' Return JSON: {"ja":"日本語のお題（1文・具体的に）","hint":"使えるヒント（日本語）"}' }], "JSON only.", true);
+    S.coach.data.upPrompt = safeJSON(raw0);
+  } catch(e) { S.coach.data.upPrompt = { ja:(S.coach.themeLabel ? '「'+S.coach.themeLabel+'」について英語で話してください' : '週末の予定を友人に英語で伝えてください'), hint:'' }; }
+  var q = S.coach.data.upPrompt || { ja:'', hint:'' };
+  app.innerHTML =
+    '<div class="navbar"><button class="back" id="cuBack">←</button><div class="title">✨ 言い換え ' + (i+1) + '/' + S.coach.data.upCount + '</div></div>' +
+    '<div class="card" style="padding:20px">' +
+      '<div class="text-xs text-accent" style="font-weight:600">📌 ' + esc(S.coach.weakName) + 'を強化</div>' +
+      '<div class="text-sm mt-8" style="font-weight:600;line-height:1.7">' + esc(q.ja||'') + '</div>' +
+      (q.hint ? '<div class="text-xs text-muted mt-8">💡 ' + esc(q.hint) + '</div>' : '') +
+    '</div>' +
+    '<div class="card" id="cuInput" style="padding:20px">' +
+      (srSupported() ? '<button class="mic-btn idle" id="cuMic" style="margin:0 auto 12px;display:flex">🎤</button>' : '') +
+      '<textarea id="cuText" class="input" rows="2" placeholder="英語で答える..." style="border-radius:12px;resize:none;width:100%;font-size:15px"></textarea>' +
+      '<button class="btn btn-primary w-full mt-8" id="cuSubmit">送信して評価 →</button>' +
+    '</div>' +
+    '<div id="cuResult" class="hidden"></div>';
+  $("cuBack").onclick = function(){ if(confirm("コーチングを中断しますか？")){ srCancel(); S.coach.active=false; S.screen='home'; render(); } };
+  if ($("cuMic")) $("cuMic").onclick = function() {
+    if (srIsActive()) { this.className='mic-btn processing'; this.textContent='⏳'; srStop(); }
+    else { var started = srStart(function(text){ if($("cuText")) $("cuText").value = ($("cuText").value + ' ' + text).trim(); if($("cuMic")){ $("cuMic").className='mic-btn idle'; $("cuMic").textContent='🎤'; } }); if(started){ this.className='mic-btn recording'; this.textContent='⏹'; } }
+  };
+  $("cuSubmit").onclick = async function() {
+    var ans = $("cuText") && $("cuText").value.trim();
+    if (!ans) return;
+    this.disabled = true; this.textContent = '⏳ 分析中...';
+    try {
+      var raw = await geminiChat([{ role:'user', content:'A ' + lvl + ' Japanese learner responded to this situation: "' + (q.ja||'') + '"\nTheir English answer: "' + ans + '"\nFocus especially on ' + focus + '.\nReturn JSON:\n{"b1":"a simple but correct B1-level version of their idea","b2":"a more natural, upgraded B2-level version (richer vocab/collocations/structure)","chunk":{"en":"one target chunk/collocation to remember (2-5 words)","ja":"日本語の意味"},"tip":"日本語で一言：B2版のどこが上がったか"}' }], "JSON only.", true);
+      var ev = safeJSON(raw);
+      S.coach.data.chunks = S.coach.data.chunks || [];
+      if (ev.chunk && ev.chunk.en) S.coach.data.chunks.push(ev.chunk);
+      $("cuInput").classList.add('hidden');
+      $("cuResult").classList.remove('hidden');
+      $("cuResult").innerHTML =
+        '<div class="card" style="padding:18px">' +
+          '<div class="text-xs text-muted">🗣️ あなた:</div><div class="text-sm mt-4">' + esc(ans) + '</div>' +
+          '<div class="text-xs mt-12" style="color:var(--muted)">B1 素直な形:</div><div class="text-sm mt-4">' + esc(ev.b1||'') + '</div>' +
+          '<div class="text-xs mt-12" style="color:var(--accent)">⬆️ B2 一段上へ:</div><div class="text-sm mt-4" style="color:var(--accent);font-weight:600">' + esc(ev.b2||'') + '</div>' +
+          (ev.b2 ? '<button class="btn-ghost btn-sm cu-speak" data-text="' + esc(ev.b2).replace(/"/g,'&quot;') + '" style="color:var(--accent);margin-top:6px">🔊 B2版を聞く</button>' : '') +
+          (ev.chunk && ev.chunk.en ? '<div class="challenge-expr" style="margin-top:12px"><div class="expr-en">🎯 ' + esc(ev.chunk.en) + '</div><div class="expr-ja">' + esc(ev.chunk.ja||'') + '</div></div>' : '') +
+          (ev.tip ? '<div class="text-xs text-muted mt-8">💡 ' + esc(ev.tip) + '</div>' : '') +
+          '<button class="btn btn-primary w-full mt-16" id="cuNext">次へ →</button>' +
+        '</div>';
+      var sp = document.querySelector('.cu-speak'); if (sp) sp.onclick = function(){ speakBrowser(this.dataset.text); };
+      $("cuNext").onclick = function(){ S.coach.data.upIdx++; renderCoachUpgrade(); };
+    } catch(e) {
+      $("cuInput").classList.add('hidden');
+      $("cuResult").classList.remove('hidden');
+      $("cuResult").innerHTML = '<div class="card"><div class="text-sm text-red">' + esc(e.message) + '</div><button class="btn btn-secondary mt-8" id="cuNext">次へ</button></div>';
+      $("cuNext").onclick = function(){ S.coach.data.upIdx++; renderCoachUpgrade(); };
+    }
+  };
+}
+
+// ── Pronunciation mini (Azure) ──
+async function startCoachPron() {
+  app.innerHTML = _coachLoading('🎧 発音文を準備中...');
+  var lvl = CEFR_LEVELS[S.ftLevel] || CEFR_LEVELS.B1;
+  try {
+    // Prefer THIS MORNING's mispronounced words; otherwise the overall weakest
+    var weakWords = (S.coach.todayPronWords && S.coach.todayPronWords.length)
+      ? S.coach.todayPronWords.slice(0, 5)
+      : getPronWeakWords().sort(function(a,b){ return a.lastScore-b.lastScore; }).slice(0,5).map(function(w){ return w.word; });
+    var extra = weakWords.length ? 'Try to naturally include some of these words the learner struggles with: ' + weakWords.join(', ') + '.' : '';
+    var themeExtra = S.coach.themeLabel ? ' Keep the sentences related to the theme "' + S.coach.themeLabel + '".' : '';
+    var nSent = S.coach.plan ? 2 : 3;  // shorter when part of the 総ざらい chain
+    var raw = await geminiChat([{ role:'user', content:'Generate ' + nSent + ' natural spoken English sentences for shadowing at ' + lvl.id + ' level.\n' + lvl.shadowRules + '\n' + extra + themeExtra + '\nReturn JSON: {"sentences":[{"en":"...","ja":"..."}]}' }], "JSON only.", true);
+    S.coach.data.pron = (safeJSON(raw).sentences || []).slice(0, nSent);
+  } catch(e) { S.coach.data.pron = []; }
+  if (!S.coach.data.pron.length) { if (S.coach.plan) { coachPartDone(); return; } startCoach432(); return; }  // fallback
+  S.coach.data.pIdx = 0; S.coach.data.pScores = [];
+  S.ftVoice = pickVoice('shadow');
+  renderCoachPron();
+}
+function renderCoachPron() {
+  var i = S.coach.data.pIdx || 0, list = S.coach.data.pron || [];
+  if (i >= list.length) { renderCoachPronSummary(); return; }
+  var sent = list[i];
+  app.innerHTML =
+    '<div class="navbar"><button class="back" id="cpBack">←</button><div class="title">🎧 発音 ' + (i+1) + '/' + list.length + '</div></div>' +
+    '<div class="progress-bar"><div class="progress-fill" style="width:' + (i/list.length*100).toFixed(0) + '%"></div></div>' +
+    '<div class="card shadow-card">' +
+      '<div class="shadow-status" id="cpStatus">🔊 お手本を聞きましょう</div>' +
+      '<div class="shadow-text" id="cpText">' + esc(sent.en) + '</div>' +
+      '<div class="text-xs text-muted mb-16">' + esc(sent.ja||'') + '</div>' +
+      '<button class="btn btn-primary" id="cpListen">🔊 お手本を聞く</button>' +
+      '<button class="btn btn-secondary mt-8 hidden" id="cpRec">🎤 自分で言う</button>' +
+      '<button class="btn btn-ghost mt-8 hidden" id="cpNext">次へ →</button>' +
+      '<div id="cpResult" class="hidden mt-16"></div>' +
+    '</div>';
+  $("cpBack").onclick = function(){ if(confirm("コーチングを中断しますか？")){ stopAudio(); releaseMicStream(); S.coach.active=false; S.screen='home'; render(); } };
+  $("cpListen").onclick = async function(){ this.disabled=true; this.textContent='⏳ 再生中...'; try{ await speakText(sent.en, S.ftVoice); }catch(e){} this.textContent='🔊 もう一度'; this.disabled=false; $("cpStatus").textContent='🎤 同じ文を繰り返してください'; $("cpRec").classList.remove('hidden'); };
+  $("cpRec").onclick = async function(){
+    stopAudio(); this.disabled=true; this.textContent='⏳ 準備中...';
+    await new Promise(function(r){ setTimeout(r,400); });
+    try {
+      var rec = await recordWav(0, null, 'pronSeconds');
+      this.disabled=false; this.textContent='⏹ 停止して評価'; this.className='btn btn-danger mt-8';
+      this.onclick = async function(){
+        this.disabled=true; this.textContent='⏳ 評価中...';
+        var wav = await rec.stop();
+        try {
+          if (!wav || wav.size <= 44) throw new Error('録音が空でした。もう一度お試しください。');
+          var result = await azurePronAssess(wav, sent.en);
+          var nb = result && result.NBest ? result.NBest[0] : null;
+          var pa = (nb && nb.PronunciationAssessment) || {};
+          var pron = pa.PronScore != null ? pa.PronScore : (nb ? nb.PronScore : undefined);
+          var words = (nb && nb.Words) || pa.Words || [];
+          if (pron == null) { S.coach.data.pScores.push(0); $("cpResult").classList.remove('hidden'); $("cpResult").innerHTML = '<div class="text-xs text-red">スコアを取得できませんでした</div>'; }
+          else {
+            var sc = Math.round(pron); S.coach.data.pScores.push(sc);
+            words.forEach(function(w){ var wpa = w.PronunciationAssessment || w; var acc = wpa.AccuracyScore != null ? wpa.AccuracyScore : 100; var et = wpa.ErrorType || 'None'; if (acc < 70 && et !== 'Insertion' && w.Word && w.Word.length > 1) savePronWeakWord(w.Word.toLowerCase(), Math.round(acc), sent.en); });
+            var col = sc>=80?'var(--green)':sc>=60?'var(--yellow)':'var(--red)';
+            $("cpResult").classList.remove('hidden');
+            $("cpResult").innerHTML = '<div style="font-size:32px;font-weight:800;color:' + col + '">' + sc + '</div>' + pronWordsHTML(words, false) + '<div class="text-xs text-muted mt-8">🟢正確 🟡要改善 🔴不正確 取消線=未発話</div>';
+          }
+        } catch(e) { S.coach.data.pScores.push(0); $("cpResult").classList.remove('hidden'); $("cpResult").innerHTML = '<div class="text-xs text-red">' + esc(e.message) + '</div>'; }
+        $("cpNext").classList.remove('hidden'); this.classList.add('hidden');
+      };
+    } catch(e) { alert('マイクエラー: ' + e.message); this.disabled=false; this.textContent='🎤 自分で言う'; }
+  };
+  $("cpNext").onclick = function(){ S.coach.data.pIdx++; renderCoachPron(); };
+}
+function renderCoachPronSummary() {
+  var s = S.coach.data.pScores || [];
+  var avg = s.length ? Math.round(s.reduce(function(a,b){ return a+b; },0)/s.length) : 0;
+  S.coach.data.blockScore = avg;
+  coachPartDone();
+}
+
+// ── Phase 3: Wrap ──
+function startCoachWrap() {
+  S.coach.view = 'wrap';
+  updateStreak();
+  saveSession({
+    mode: 'coach',
+    topic: '🌙 ' + (S.coach.daily && S.coach.themeLabel ? S.coach.themeLabel : ('弱点: ' + S.coach.weakName)),
+    level: S.ftLevel,
+    score: S.coach.data.blockScore || 0,
+    minutes: Math.max(1, Math.round((Date.now() - (S.coach.startTime || Date.now())) / 60000))
+  });
+  addToCumulativeCost(calcSessionTotal());
+  var chunks = S.coach.data.chunks || [];
+  chunks.forEach(function(c){ if (c && c.en) addMistake({ original:'（コーチングの目標表現）', corrected:c.en + ' — ' + (c.ja||''), explanation:'次の会話で使ってみましょう！', mode:'challenge' }); });
+  renderCoachWrap();
+}
+function renderCoachWrap() {
+  var chunks = S.coach.data.chunks || [];
+  app.innerHTML =
+    '<div class="summary-header" style="padding-top:40px">' +
+      '<div style="font-size:48px">🌙</div>' +
+      '<div class="label">今夜のコーチング完了！</div>' +
+      '<div class="text-sm text-muted mt-8">' + (S.coach.daily ? ('今朝の練習' + (S.coach.themeLabel ? '「' + esc(S.coach.themeLabel) + '」' : '') + 'を復習しました') : ('弱点「' + esc(S.coach.weakName) + '」を強化しました')) + '</div>' +
+    '</div>' +
+    (chunks.length ? '<div class="card"><div class="text-sm" style="font-weight:600;margin-bottom:8px">🎯 今日の表現（復習に追加済み）</div>' + chunks.map(function(c){ return '<div class="challenge-expr"><div class="expr-en">' + esc(c.en) + '</div><div class="expr-ja">' + esc(c.ja||'') + '</div></div>'; }).join('') + '</div>' : '') +
+    '<div class="card" style="background:#f0fdf4;border-color:#bbf7d0"><div class="text-sm">おつかれさまでした。夜に復習した内容は睡眠中に定着します。明日の朝はルーティンで軽く口を動かしましょう 🌅</div></div>' +
+    calcCostHTML() +
+    '<button class="btn btn-primary w-full mt-16 mb-16" id="cwHome">ホームに戻る</button>';
+  $("cwHome").onclick = function(){ S.coach.active=false; S.screen='home'; render(); };
 }
 
 // ═══════════════════════════════════

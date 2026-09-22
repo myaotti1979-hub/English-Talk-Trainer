@@ -31,7 +31,7 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px}
 <div class="c">
 <a href="./" style="font-weight:600;font-size:14px;text-decoration:none">← アプリに戻る</a>
 <h1>📘 English Talk Trainer</h1>
-<p>AI英会話トレーニング v2026.09.08b</p>
+<p>AI英会話トレーニング v2026.09.22a</p>
 
 <div class="toc">
 <strong>目次</strong>
@@ -42,7 +42,7 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px}
 <a href="#describe">5. 🎨 Description</a>
 <a href="#shadow">6. 🎧 Shadowing</a>
 <a href="#listening">7. 👂 Listening Quiz</a>
-<a href="#fluency">8. 🔁 4/3/2 Fluency</a>
+<a href="#coach">8. 🌙 夜の弱点コーチング</a>
 <a href="#news">9. 📰 News Discussion</a>
 <a href="#review">10. 📝 復習</a>
 <a href="#pron">11. 🎯 発音練習</a>
@@ -62,7 +62,7 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px}
 <div class="tip">💡 Azure Keyがなくてもテキスト入力とブラウザ音声で使えます。ただし Shadowing の発音評価と発音ドリルの採点には必須です。</div>
 
 <h2 id="routine">2. 🚀 自動ルーティン</h2>
-<p>レベルとテーマを選ぶだけで4モードを自動連続。約15分。</p>
+<p>レベルとテーマを選ぶだけで4モードを自動連続。約15分。<strong>朝にやると、夜の弱点コーチングがその内容を引き継ぎます。</strong></p>
 <div class="card">
 <ol>
 <li>🗣️ Free Talk — 3ターン（最後はAIが自然に締める）</li>
@@ -141,36 +141,34 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px}
 </table>
 <p>選択肢は<strong>音声を聞かないと答えられない</strong>よう設計されています（3択すべて自然で、文法や丁寧さから正解が分からないようにする）。音声は何度でも再生でき、回答後にスクリプトと解説が出ます。</p>
 
-<h2 id="fluency">8. 🔁 4/3/2 Fluency</h2>
-<p><strong>同じ話を50秒 → 40秒 → 30秒で3回話す</strong>フルエンシー訓練です。内容は変えず、制限時間だけを短くすることで「詰まらずに話す力」を鍛えます。</p>
-<h3>お題の決まり方</h3>
-<p>起動すると、その日の Free Talk の話題を自動で拾って先頭に出します。<strong>朝に話した内容を夜にもう一度話す</strong>使い方を想定しています。朝にやっていない日はテーマを選べます。</p>
-<div class="card">
-<p>🎯 お題<br>
-🌅 今日の朝の話題「会議」— 同じ話題をもう一度、短く話す<br>
-［🏠日常］［💼ビジネス］［✈️旅行］…</p>
-</div>
-<h3>流れ</h3>
+<h2 id="coach">8. 🌙 夜の弱点コーチング</h2>
+<p>朝に練習した内容を夜に復習して定着させるモードです。HOME の <strong>🌙 夜の弱点コーチング</strong> カードから始めます（16時〜翌4時は「今の時間のおすすめ」と表示）。</p>
+<h3>朝とのつながり</h3>
+<p>朝のルーティンで選んだテーマと話題、その日に間違えた表現、発音で引っかかった単語を記録しておき、夜のメニューに反映します。朝に何もしていない日は、分析の6軸から一番弱いスキルを選んでメニューを組みます。</p>
+<h3>メニュー（約15分）</h3>
 <ol>
-<li>準備 30秒（スキップ可）— 話す内容を考える</li>
-<li>Round 1 — <strong>50秒</strong></li>
-<li>Round 2 — <strong>40秒</strong>（前回の数値を見ながら、同じ話をもっと短く）</li>
-<li>Round 3 — <strong>30秒</strong></li>
-<li>3回分をまとめて比較</li>
+<li><strong>📝 復習</strong> — その日の間違いを中心に</li>
+<li><strong>✨ 言い換え</strong> — 朝のテーマで、より自然な表現に言い直す</li>
+<li><strong>🎧 発音</strong> — 今朝の苦手単語（Azure キーがある場合）</li>
+<li><strong>⚡ 4/3/2 で締め</strong></li>
 </ol>
-<p>カウントダウンが表示され、残り5秒で赤くなります。時間切れで自動停止します。</p>
-<h3>評価</h3>
-<p>各ラウンド終了時に <strong>WPM・語数・フィラー率</strong> がその場で出ます（um / uh / like / you know などをローカル判定するので無料）。</p>
-<p>3回終わると、3回分の文字起こしをまとめて1回のAPI呼び出しで比較します。</p>
+<h3>⚡ 4/3/2</h3>
+<p>同じ話を<strong>55秒 → 40秒 → 30秒</strong>で3回話します（Web Speech 利用時は 90/60/40秒）。内容は変えず、時間だけを短くして「詰まらずに要点を言う力」を鍛えます。</p>
+<p>終了後、3回分の文字起こしをAIがまとめて評価します。</p>
 <table>
-<tr><th>軸</th><th>見るもの</th></tr>
-<tr><td>内容</td><td>圧縮しても要点が生き残ったか</td></tr>
-<tr><td>構成</td><td>話の組み立てが整理されたか</td></tr>
-<tr><td>表現</td><td>語彙が的確・自然になったか</td></tr>
-<tr><td>流暢さ</td><td>言い淀み・言い直しが減ったか</td></tr>
+<tr><th>軸</th><th>重み</th><th>見るもの</th></tr>
+<tr><td>内容</td><td>35%</td><td>要点が伝わっているか</td></tr>
+<tr><td>文法</td><td>25%</td><td>正確さ（修正点は復習キューへ自動追加）</td></tr>
+<tr><td><strong>要約力</strong></td><td><strong>40%</strong></td><td>時間が縮むほど、核心を保ったまま余分を削れているか</td></tr>
 </table>
-<div class="tip">💡 速く話すだけでは高評価になりません。要点を落として短くした場合は「内容」スコアが下がります。「✅良くなった点／⚠️落ちた点／💡次回のアドバイス」も出ます。</div>
-<div class="warn">⚠️ 文字起こしに Azure Speech キーが必要です。未設定だと内容の比較ができません。</div>
+<p>最終ラウンドが初回の<strong>引き締まった要約</strong>になっていれば高得点。途中で切れた、要点が抜けた、長いまま繰り返しただけ、は低得点です。</p>
+<h3>2種類のお手本</h3>
+<ul>
+<li><strong>✨ 引き締め版</strong> — 同じ内容を端的に。あなたの実測ペースで最終ラウンドの秒数に収まる語数で作ります</li>
+<li><strong>🌱 膨らませ版</strong> — AIなら同じ秒数をこう使う、という豊かな版。具体例・理由・締めを足し、「➕何を足したか」も表示します</li>
+</ul>
+<p>結果画面には「最終ラウンド○語／目標約N語」のペース比較が出ます。目標の7割未満なら「同じ時間でもっと詰められます」とヒントが出ます。</p>
+<div class="tip">💡 お手本の目標語数をネイティブ速度でなく<strong>あなたのペース</strong>で決めているので、実際に言える現実的な量になっています。膨らませ版は「いずれここまで」という上限の見本として使ってください。</div>
 
 <h2 id="news">9. 📰 News Discussion</h2>
 <p>22ジャンル＋フリーワード。ターン数は3/5/7から選択。Google Search Grounding で実際の最新ニュースを取得します。</p>
@@ -283,12 +281,12 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px}
 <p>📝 <strong>復習は「思い出してから」開く</strong> — 答えを見る前に必ず声か頭の中で言ってみる。ここを飛ばすと効果が大きく落ちます。</p>
 <p>🎯 <strong>発音は卒業まで回す</strong> — おまかせモードなら卒業間近の語が毎回混ざるので、リストが着実に減ります。</p>
 <p>👂 <strong>移動中はListening Quiz</strong> — マイク不要なので電車でも。弱形・短縮が伸びると会話の聞き取りが一気に楽になります。</p>
-<p>🔁 <strong>朝と夜をつなぐ</strong> — 朝のルーティンで話した話題を、夜に 4/3/2 でもう一度。同じ内容を短く話し直すのが一番効きます。</p>
+<p>🌙 <strong>朝と夜をつなぐ</strong> — 朝のルーティンのあと、夜にコーチングで同じ話題を復習。締めの 4/3/2 で同じ内容を短く話し直すのが一番効きます。</p>
 <p>📊 <strong>週1で分析を見る</strong> — 「間違いの傾向」で冠詞や前置詞など具体的な弱点が分かったら、Flashのカテゴリを選んで集中的に潰す。</p>
 </div>
 
 <div style="margin-top:40px;text-align:center;color:#5a6a7a;font-size:13px">
-<p>English Talk Trainer v2026.09.08b</p>
+<p>English Talk Trainer v2026.09.22a</p>
 </div>
 </div>
 </body>

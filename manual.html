@@ -33,13 +33,13 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px;font-fa
 </head>
 <body>
 <div class="c">
-<a href="./" style="font-weight:600;font-size:14px;text-decoration:none">← アプリに戻る</a>
+<a id="toApp" href="./" style="font-weight:600;font-size:14px;text-decoration:none">← アプリに戻る</a>
 <h1>📘 English Talk Trainer</h1>
-<p>AI英会話トレーニング v2026.12.30a</p>
+<p>AI英会話トレーニング v2026.12.30b</p>
 
 <div class="toc">
 <strong>目次</strong>
-<a href="#setup">1. 初期設定</a>
+<a href="#setup">1. 初期設定と基本操作</a>
 <a href="#routine">2. 🚀 自動ルーティン</a>
 <a href="#freetalk">3. 🗣️ Free Talk</a>
 <a href="#flash">4. ⚡ Flash Training</a>
@@ -58,7 +58,8 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px;font-fa
 <a href="#tips">17. 学習のコツ</a>
 </div>
 
-<h2 id="setup">1. 初期設定</h2>
+<h2 id="setup">1. 初期設定と基本操作</h2>
+<h3>APIキー</h3>
 <div class="card">
 <p><strong>Gemini API Key（必須）</strong> — <a href="https://aistudio.google.com/apikey" target="_blank">Google AI Studio</a>で無料取得</p>
 <p><strong>Azure Speech Key（推奨）</strong> — <a href="https://portal.azure.com/" target="_blank">Azure Portal</a> → Speech Services</p>
@@ -66,6 +67,18 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px;font-fa
 <p>キーは伏せ字で表示されます。確認したいときは「👁 キーを表示」を押してください。</p>
 <div class="tip">📥 機種変更の場合は、最初の画面の「バックアップから復元」を先に使ってください。くわしくは <a href="#settings">15. 設定・データ移行</a>。</div>
 <div class="tip">💡 Azure Keyがなくてもテキスト入力とブラウザ音声で使えます。ただし Shadowing の発音評価と発音ドリルの採点には必須です。</div>
+<h3>ホーム画面</h3>
+<p>上から、📝 復習 → 自動ルーティン → 🌙 夜の弱点コーチング → 6つの練習 → 🎯 発音練習の順に並びます。カレンダーや学習時間などの記録と、フレーズ集・履歴・分析・設定は、その下にあります。</p>
+<h3>戻るとき</h3>
+<p>画面左上の「←」と、Androidの戻るボタン（戻るジェスチャー）は同じ動きです。</p>
+<ul>
+<li><strong>練習の途中</strong> — 確認のあと、ホームに戻ります。途中の練習は履歴に残りません。Free Talk だけは、そこまでの会話のフィードバックに進みます</li>
+<li><strong>問題の作成中</strong> — 待たずに前の画面へ戻れます</li>
+<li><strong>ホーム画面</strong> — 戻るボタンでアプリを閉じます</li>
+</ul>
+<h3>学習時間</h3>
+<p>スタートから結果が出るまでの、実際の時間を記録します。ほかのアプリを使っていた時間は入りません。操作も音声もないまま2分たつと、次に操作するまで計測を止めます。復習と発音練習は、学習時間に入りません。</p>
+<div class="tip">💡 v2026.12.30a までの記録は、Flash・Description・Listening が5分、Shadowing が3分の固定値です。</div>
 
 <h2 id="routine">2. 🚀 自動ルーティン</h2>
 <p>レベルとテーマを選ぶだけで4モードを自動連続。約15分。<strong>朝にやると、夜の弱点コーチングがその内容を引き継ぎます。</strong></p>
@@ -79,7 +92,7 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px;font-fa
 </ol>
 </div>
 <p><strong>レベルは開始画面で選択</strong>し、4セクションすべてに適用されます。テーマも全セクションで統一されるので、Free Talkで話した話題がそのままFlash・Description・Shadowingに引き継がれます。</p>
-<p>途中でホームに戻ると、ルーティンはそこで終わります。終えたセクションの記録は残ります。何も答えずに進めたセクションは、総合スコアに入りません。</p>
+<p>結果画面の「▶ 次へ」で次のセクションに進みます。「←」や戻るボタンでホームに戻ると、ルーティンはそこで終わります。終えたセクションの記録は残ります。何も答えずに進めたセクションは、総合スコアに入りません。</p>
 <p>12テーマ: 日常 / ビジネス / 旅行 / 意見・社会 / 食べ物 / 経済・金融 / テクノロジー / 健康 / 文化 / 趣味 / 家族 / 自分のこと</p>
 
 <h2 id="freetalk">3. 🗣️ Free Talk</h2>
@@ -317,8 +330,29 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px;font-fa
 </div>
 
 <div style="margin-top:40px;text-align:center;color:#5a6a7a;font-size:13px">
-<p>English Talk Trainer v2026.12.30a</p>
+<p>English Talk Trainer v2026.12.30b</p>
 </div>
 </div>
+<script>
+// Opened from the app: "アプリに戻る" goes back to it instead of opening it a second time.
+// Otherwise the phone's back button on HOME would bring this manual up again.
+// n = how many in-page links have been followed since then.
+(function () {
+  var home = location.origin + location.pathname.replace(/[^/]*$/, ''), ref = document.referrer.split(/[?#]/)[0];
+  if (!history.state) history.replaceState({ n: 0, app: ref === home || ref === home + 'index.html' }, '');
+  document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+    a.onclick = function () {
+      history.pushState({ n: history.state.n + 1, app: history.state.app }, '', a.getAttribute('href'));
+      document.querySelector(a.getAttribute('href')).scrollIntoView();
+      return false;
+    };
+  });
+  document.getElementById('toApp').onclick = function () {
+    if (!history.state || !history.state.app) return true;
+    history.go(-history.state.n - 1);
+    return false;
+  };
+})();
+</script>
 </body>
 </html>

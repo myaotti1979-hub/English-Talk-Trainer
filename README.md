@@ -45,6 +45,11 @@ Gemini API × Azure Speech × PWA
 - **発音評価**: Azure Pronunciation Assessment + EnableMiscue
 - 全Azure API呼出に429自動リトライ（3秒→6秒→9秒）
 
+### 画面と操作
+- ホームは練習が先頭。復習・ルーティン・コーチング・6モード・発音練習が、スマホの最初の画面に収まる
+- Androidの戻るボタンは、画面の「←」と同じ動き（ホームで押すとアプリを閉じる）
+- 学習時間は実測。画面を閉じていた時間と、操作のないまま2分を超えた時間は除く
+
 ### データ管理
 📤 保存 / 📥 復元（JSON）でスマホ交換時のデータ移行に対応。学習データと設定を保存し、APIキーを含めるかは保存時に選択。新しい端末では初回画面から復元できる。
 
@@ -66,7 +71,7 @@ Web Speech（無料）に切り替えると、音声認識の約9円がかかり
 
 ## Files
 ```
-index.html      # 単一ファイルSPA（約6,500行）
+index.html      # 単一ファイルSPA（約6,650行）
 sw.js           # Service Worker
 manifest.json   # PWA マニフェスト
 manual.html     # アプリ内マニュアル
@@ -75,4 +80,4 @@ icon-*.png      # PWA アイコン
 ```
 
 ## Version
-v2026.12.30a
+v2026.12.30b

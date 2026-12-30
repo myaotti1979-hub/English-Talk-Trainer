@@ -63,13 +63,20 @@ body{overflow-x:hidden}   /* no height:100%: that made <body> an inner scroller 
 .home-header h1{font-size:30px;font-weight:800;color:var(--text);margin-bottom:6px}
 .home-header .sub{font-size:15px;color:var(--muted);font-weight:400}
 
-.mode-card{position:relative;padding:24px;border-radius:20px;cursor:pointer;transition:all .25s;overflow:hidden;touch-action:manipulation}
-.mode-card:active{transform:scale(.98)}
-.mode-card .icon{font-size:36px;margin-bottom:12px}
-.mode-card h3{font-size:20px;font-weight:700;margin-bottom:6px}
-.mode-card p{font-size:15px;color:var(--muted);line-height:1.6}
-.mode-card .arrow{position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:22px;color:var(--muted);transition:transform .2s}
-.mode-card:active .arrow{transform:translateY(-50%) translateX(4px)}
+/* HOME: everything one can practise fits on the first screen of a phone */
+.home-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 0}
+.home-top h1{font-size:22px;font-weight:800;line-height:1.35}
+.home-sub{font-size:13px;color:var(--muted);margin-bottom:14px}
+.home-label{font-size:13px;font-weight:600;color:var(--muted);margin:14px 0 6px}
+.plan-card{display:flex;align-items:center;gap:12px;padding:12px 16px;margin-bottom:10px;border:none;cursor:pointer;touch-action:manipulation}
+.plan-card:active,.mode-card:active{transform:scale(.98)}
+.plan-card .icon{font-size:26px;line-height:1.2}
+.plan-card .arrow{font-size:20px;color:#1a2a3a}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.mode-card{padding:8px 14px 10px;border-radius:16px;cursor:pointer;transition:transform .2s;touch-action:manipulation}
+.mode-card .icon{font-size:24px;line-height:1.35}
+.mode-card h3{font-size:15px;font-weight:700}
+.mode-card p{font-size:13px;color:var(--muted);line-height:1.5}
 
 .mode-freetalk{background:#ede9fe;border:1.5px solid #c4b5fd;color:#3b2e8a}
 .mode-freetalk h3{color:#3b2e8a}
@@ -206,8 +213,7 @@ body{overflow-x:hidden}   /* no height:100%: that made <body> an inner scroller 
 .challenge-expr.used .expr-en{color:var(--green);text-decoration:line-through}
 
 /* ── Review Quiz ── */
-.review-prompt{background:#fef3c7;border:1.5px solid #fde68a;border-radius:14px;padding:16px;margin-bottom:14px;cursor:pointer;touch-action:manipulation}
-.review-prompt:active{transform:scale(.98)}
+.review-prompt{background:#fef3c7;border:1.5px solid #fde68a}
 </style>
 </head>
 <body>
@@ -219,7 +225,7 @@ body{overflow-x:hidden}   /* no height:100%: that made <body> an inner scroller 
    Gemini API + Azure Speech + PWA
    ═══════════════════════════════════════════════ */
 
-const VERSION = "v2026.12.30a";
+const VERSION = "v2026.12.30b";
 
 const $ = id => document.getElementById(id);
 const app = document.getElementById("app");
@@ -586,13 +592,9 @@ function renderCalendarHTML(offset) {
   const isCurrentMonth = offset === 0;
   const todayDate = isCurrentMonth ? now.getDate() : -1;
   const months = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
-  const streak = getStreakDays();
   let html = `<div class="cal-header" style="display:flex;align-items:center;justify-content:space-between">
     <button class="btn-ghost" id="calPrev" aria-label="前の月" style="font-size:18px;min-width:44px;min-height:44px;padding:0;${offset <= -5 ? 'visibility:hidden' : ''}">&lt;</button>
-    <div style="text-align:center">
-      <span class="text-sm" style="font-weight:600">${year}年${months[month]}</span>
-      ${isCurrentMonth && streak > 0 ? `<span class="streak-badge">🔥 ${streak}日連続</span>` : ''}
-    </div>
+    <span class="text-sm" style="font-weight:600">${year}年${months[month]}</span>
     <button class="btn-ghost" id="calNext" aria-label="次の月" style="font-size:18px;min-width:44px;min-height:44px;padding:0;${offset >= 0 ? 'visibility:hidden' : ''}">&gt;</button>
   </div><div class="cal-grid">`;
   ['日','月','火','水','木','金','土'].forEach(d => { html += `<div class="cal-day empty" style="font-size:10px;color:var(--muted)">${d}</div>`; });
@@ -1317,7 +1319,7 @@ function clearAllData() {
   S.totalSessions = 0;
   S.totalMinutes = 0;
   S.cost = newCost(); S._costFlushed = 0;
-  S.screen = "home"; render();
+  goHome();
 }
 
 function exportAllData() {
@@ -1380,6 +1382,7 @@ function render() {
     console.error(e);
     renderCrash(e);
   }
+  syncBack(false);
 }
 function renderScreen() {
   if (S.screen === "apikey") renderApiKey();
@@ -1407,13 +1410,119 @@ function renderCrash(e) {
       <div class="text-xs text-muted mt-8">学習データは消えていません。</div>
       <div class="text-xs text-muted mt-8" style="overflow-wrap:anywhere">${esc(e && e.message)}（${VERSION}）</div>
       <button class="btn btn-primary w-full mt-16" id="crReload">再読み込み</button>
-      ${S.screen !== 'home' ? '<button class="btn btn-secondary w-full mt-8" id="crHome">ホームに戻る</button>' : ''}
+      ${S.screen !== 'home' ? '<button class="btn btn-secondary w-full mt-8" id="crHome" data-back>ホームに戻る</button>' : ''}
       <button class="btn btn-ghost w-full mt-8" id="crExport">📤 学習データを保存</button>
     </div>`;
   $("crReload").onclick = () => location.reload();
-  if ($("crHome")) $("crHome").onclick = () => { S.screen = "home"; render(); };
+  if ($("crHome")) $("crHome").onclick = goHome;
   $("crExport").onclick = exportAllData;
 }
+
+// ═══════════════════════════════════
+// BACK: the ← on the screen and the phone's back button do the same thing
+// ═══════════════════════════════════
+function goHome() { S.screen = "home"; render(); }
+
+// ← in the middle of a practice
+function leavePractice() {
+  if (confirm(S.routine.active ? "ルーティンを終了して、ホームに戻りますか？\n終わった練習の記録は残ります。" : "練習を中断して、ホームに戻りますか？")) goHome();
+}
+// ← where nothing would be lost (set-up, results). Inside the routine it still asks.
+function leaveScreen() { if (S.routine.active) leavePractice(); else goHome(); }
+
+// Waiting for questions. The returned function tells, once the reply is in, whether the
+// learner is still here; a reply that comes after leaving must not draw over another screen.
+function showLoading(title, text, onBack) {
+  toTop();
+  app.onclick = null;
+  app.innerHTML = `
+    <div class="navbar"><button class="back" id="ldBack">←</button><div class="title">${title}</div></div>
+    <div id="ldBox" style="text-align:center;padding:60px 0">
+      <div class="typing" style="justify-content:center;margin-bottom:16px"><span></span><span></span><span></span></div>
+      <div class="text-sm text-muted">${text}</div>
+    </div>`;
+  $("ldBack").onclick = onBack;
+  const box = $("ldBox");
+  return () => box.isConnected;
+}
+function showLoadError(title, e, retry, onBack) {
+  app.innerHTML = `
+    <div class="navbar"><button class="back" id="ldBack">←</button><div class="title">${title}</div></div>
+    <div class="card" style="text-align:center;padding:32px 20px">
+      <div class="text-sm text-red">${esc(e.message)}</div>
+      <button class="btn btn-primary w-full mt-16" id="ldRetry">🔄 もう一度</button>
+      <button class="btn btn-ghost w-full mt-8" id="ldHome">ホームに戻る</button>
+    </div>`;
+  $("ldBack").onclick = onBack;
+  $("ldRetry").onclick = () => retry();
+  $("ldHome").onclick = goHome;
+}
+
+// The app is a single page, so Android's back button used to close it from any screen.
+// While a screen other than HOME is open, a few spare history entries now lie on top of
+// the page. Each press takes one off (popstate), and we press the screen's own ← for it.
+// Several, because Chrome skips entries that were added without a touch: right after a
+// press nothing useful can be added, and with only one the second press in a row left the app.
+const BACK_SPARE = 4;
+let _backClearing = false;      // our own history.go() is on its way
+function spareLeft() { return (history.state && history.state.ettBack) || 0; }
+// Nothing lies behind HOME, or behind the key screen on first use: there the press closes the app
+function atRoot() {
+  if (S.screen === "home") return !$("routineSetup") || $("routineSetup").classList.contains("hidden");
+  return S.screen === "apikey" && !$("apiBack");
+}
+function syncBack(touched) {
+  if (_backClearing) return;
+  const n = spareLeft();
+  if (!atRoot()) {
+    if (touched) for (let i = n + 1; i <= BACK_SPARE; i++) history.pushState({ ettBack: i }, "");
+  } else if (n) {
+    _backClearing = true;
+    history.go(-n);
+    // No answer (the entries are gone, e.g. a restored tab): count this one as the bottom
+    setTimeout(() => { if (_backClearing) { _backClearing = false; history.replaceState(null, ""); } }, 1500);
+  }
+}
+function pressBack() {
+  const b = app.querySelector(".navbar .back") || app.querySelector("[data-back]");
+  if (b) b.click(); else goHome();
+}
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";   // or a cancelled "中断しますか？" jumps to the top
+document.addEventListener("click", e => { if (e.isTrusted) setTimeout(() => syncBack(true), 0); }, true);
+window.addEventListener("popstate", () => {
+  if (_backClearing) { _backClearing = false; syncBack(true); }
+  else if (!atRoot()) pressBack();
+});
+
+// ═══════════════════════════════════
+// STUDY TIME (history, HOME, weekly chart)
+// ═══════════════════════════════════
+// Runs from "start" to the result, but only while the app is on the screen and something is
+// going on: a touch or a key in the last two minutes, sound playing, or the mic open.
+// (Before, Flash / Description / Listening were always 5 minutes and Shadowing 3, and
+// Free Talk and the coaching also counted the time the phone lay in a pocket.)
+const IDLE_MS = 120000, CLOCK_MS = 5000;
+let _clock = { ms: 0, last: 0, timer: null }, _lastTouch = 0;
+["pointerdown", "keydown", "input", "scroll"].forEach(ev => window.addEventListener(ev, () => { _lastTouch = Date.now(); }, { capture: true, passive: true }));
+function clockTick() {
+  const now = Date.now(), passed = now - _clock.last;
+  _clock.last = now;
+  const busy = now - _lastTouch < IDLE_MS || !!_curAudio || srIsActive() || _activeRecs.length > 0 || !!(window.speechSynthesis && speechSynthesis.speaking);
+  if (busy && !document.hidden) _clock.ms += Math.min(passed, CLOCK_MS * 2);     // a longer gap = the phone was asleep
+}
+function startClock() {
+  stopClock();
+  _lastTouch = Date.now();
+  _clock = { ms: 0, last: Date.now(), timer: setInterval(clockTick, CLOCK_MS) };
+}
+function stopClock() {
+  if (!_clock.timer) return;
+  clockTick();
+  clearInterval(_clock.timer);
+  _clock.timer = null;
+}
+// Minutes for the record. Asking stops the clock; asking again gives the same number.
+function studyMinutes() { stopClock(); return Math.max(1, Math.round(_clock.ms / 60000)); }
 
 // ── History Screen ──
 function renderHistory() {
@@ -1445,7 +1554,7 @@ function renderHistory() {
     </div>
     <button class="btn btn-danger w-full mt-16 mb-16" id="histClear">🗑️ 学習データをすべて削除</button>
   `;
-  $("histBack").onclick = () => { S.screen = "home"; render(); };
+  $("histBack").onclick = goHome;
   $("histClear").onclick = clearAllData;
 }
 
@@ -1600,7 +1709,7 @@ function renderAnalysis() {
       modes.map((m,i) => allAvg[i]>0?'<div class="stat-card"><div class="val" style="color:'+(allAvg[i]>=70?'var(--green)':'var(--yellow)')+'">'+allAvg[i]+'</div><div class="lbl">'+icons[i]+' '+labels[i]+'</div></div>':'').join('') +
       '</div></div>' : ''}
   `;
-  $("anaBack").onclick = () => { S.screen = "home"; render(); };
+  $("anaBack").onclick = goHome;
   if ($("backfillBtn")) $("backfillBtn").onclick = function() { backfillTags(this); };
 
   // Draw score trend chart
@@ -1847,7 +1956,7 @@ function renderApiKey() {
     </div>
     <p class="text-xs text-muted" style="text-align:center;margin-top:12px;padding-bottom:16px">APIキーはブラウザ内にのみ保存されます</p>
   `;
-  if ($("apiBack")) $("apiBack").onclick = () => { S._showKeys = false; S.screen = "home"; render(); };
+  if ($("apiBack")) $("apiBack").onclick = () => { S._showKeys = false; goHome(); };
   $("toggleKeys").onclick = () => { S._showKeys = !showKeys; renderApiKey(); };
   if ($("importDataBtn")) $("importDataBtn").onclick = () => $("importFileInput").click();
   if ($("importFileInput")) $("importFileInput").onchange = importAllData;
@@ -1881,7 +1990,7 @@ function renderApiKey() {
     S.azureKey = ak; if (ak) localStorage.setItem("azure_speech_key", ak); else localStorage.removeItem("azure_speech_key");
     if (ar) { S.azureRegion = ar; localStorage.setItem("azure_speech_region", ar); }
     S._showKeys = false;
-    S.screen = "home"; render();
+    goHome();
   };
 }
 
@@ -1895,6 +2004,7 @@ function renderHome() {
   if (S.routine.active) Object.assign(S, S.routine.own);
   S.routine.active = false;
   stopAllMedia();      // the mic lamp must not stay on here
+  stopClock();
   flushCost();
   savePrefs();
   const hist = getHistory();
@@ -1904,14 +2014,71 @@ function renderHome() {
   const cefrSuggest = assessCEFRLevel();
   const vocabCount = getVocabNotebook().length;
   const logCount = getConversationLogs().length;
+  const pronCount = getPronWeakWords().length;
+  const streak = getStreakDays();
+  const hour = new Date().getHours();
 
   app.innerHTML = `
-    <div class="home-header">
-      <div class="pre">AI-Powered English Training</div>
+    <div class="home-top">
       <h1>English Talk Trainer</h1>
-      <div class="sub">Gemini ${GEMINI_MODELS.find(function(m){return m.id===GEMINI_MODEL;})?.label.split('（')[0] || 'Flash'} × Azure Speech — ${VERSION}</div>
+      ${streak > 0 ? `<span class="streak-badge" style="flex-shrink:0">🔥 ${streak}日連続</span>` : ''}
+    </div>
+    <div class="home-sub">Gemini ${GEMINI_MODELS.find(function(m){return m.id===GEMINI_MODEL;})?.label.split('（')[0] || 'Flash'} × Azure Speech — ${VERSION}</div>
+
+    ${reviewQ.length > 0 ? `
+    <div class="card plan-card review-prompt" id="startReview">
+      <div class="icon">📝</div>
+      <div style="flex:1">
+        <div class="text-sm" style="font-weight:700">復習問題あり（${reviewQ.length}問）</div>
+        <div class="text-xs text-muted">${reviewQ.length > 10 ? '今日の間違いから10問ずつ出題します' : '間違えた表現を思い出してみましょう'}</div>
+      </div>
+      <div class="arrow">→</div>
+    </div>` : ''}
+
+    <div class="card plan-card" id="routineCard" style="background:linear-gradient(135deg,${hour < 12 ? '#fef3c7,#fde68a' : '#e0e7ff,#c7d2fe'})">
+      <div class="icon">${hour < 12 ? '🌅' : '🚀'}</div>
+      <div style="flex:1">
+        <div class="text-sm" style="font-weight:700">自動ルーティン（約15分）</div>
+        <div class="text-xs" style="color:#1a2a3a">Free Talk → Flash → Description → Shadowing</div>
+      </div>
+      <div class="arrow">→</div>
+    </div>
+    <div class="card hidden" id="routineSetup" style="margin-bottom:10px">
+      <div class="flex justify-between items-center">
+        <div class="text-sm" style="font-weight:600">📊 レベル（全セクション共通）</div>
+        <button class="btn-ghost" id="routineClose" data-back style="min-height:44px;margin:-10px -14px -6px 0">閉じる</button>
+      </div>
+      <div class="level-select">
+        ${Object.values(CEFR_LEVELS).map(function(l){ return '<div class="level-chip'+(S.ftLevel===l.id?' active':'')+'" data-rlvl="'+l.id+'">'+l.label+'</div>'; }).join('')}
+      </div>
+      <div class="text-sm" style="font-weight:600;margin:16px 0 10px">🎯 テーマを選択</div>
+      <div class="topic-grid">
+        ${Object.entries(ROUTINE_THEMES).map(function([k,v]) { return '<div class="topic-pill'+(k==='daily'?' selected':'')+'" data-rtheme="'+k+'">'+v.label+'</div>'; }).join('')}
+      </div>
+      <button class="btn btn-primary w-full mt-16" id="routineStartBtn">🚀 ルーティン開始</button>
     </div>
 
+    <div class="card plan-card" id="coachCard" style="background:linear-gradient(135deg,#c7d2fe,#a5b4fc)">
+      <div class="icon">🌙</div>
+      <div style="flex:1">
+        <div class="text-sm" style="font-weight:700">夜の弱点コーチング（約15分）</div>
+        <div class="text-xs" style="color:#1a2a3a">${hour >= 16 || hour < 4 ? '<strong style="color:#3730a3">今の時間のおすすめ</strong> · ' : ''}朝の内容を復習して定着</div>
+      </div>
+      <div class="arrow">→</div>
+    </div>
+
+    <div class="home-label">1つずつ練習する</div>
+    <div class="mode-grid">
+      <div class="mode-card mode-freetalk" id="startFreeTalk"><div class="icon">🗣️</div><h3>Free Talk</h3><p>AIと自由に英会話</p></div>
+      <div class="mode-card mode-flash" id="startFlash"><div class="icon">⚡</div><h3>Flash Training</h3><p>瞬間英作文</p></div>
+      <div class="mode-card" id="startDescribe" style="background:#ffedd5;border:1.5px solid #fdba74;color:#7c2d12"><div class="icon">🎨</div><h3>Description</h3><p>状況を英語で説明</p></div>
+      <div class="mode-card mode-shadow" id="startShadow"><div class="icon">🎧</div><h3>Shadowing</h3><p>まねて発音を採点</p></div>
+      <div class="mode-card" id="startListening" style="background:#ffe4e6;border:1.5px solid #fb7185;color:#881337"><div class="icon">👂</div><h3>Listening Quiz</h3><p>聞いて選ぶ10問</p></div>
+      <div class="mode-card" id="startNews" style="background:#e0e7ff;border:1.5px solid #818cf8;color:#312e81"><div class="icon">📰</div><h3>News Discussion</h3><p>ニュースで議論</p></div>
+    </div>
+    ${pronCount > 0 ? `<button class="btn btn-secondary w-full" id="pronBtn" style="padding:12px">🎯 発音練習（${pronCount}語）</button>` : ''}
+
+    <div class="home-label" style="margin-top:22px">学習の記録</div>
     <div class="card" id="calendarCard">
       ${renderCalendarHTML()}
     </div>
@@ -1943,107 +2110,27 @@ function renderHome() {
       <div class="text-xs text-muted mt-8">${cefrSuggest.msg}</div>
     </div>` : ''}
 
-    ${reviewQ.length > 0 ? `
-    <div class="review-prompt" id="startReview">
-      <div class="flex items-center gap-8">
-        <span style="font-size:24px">📝</span>
-        <div>
-          <div class="text-sm" style="font-weight:600">復習問題あり（${reviewQ.length}問）</div>
-          <div class="text-xs text-muted">${reviewQ.length > 10 ? '今日の間違いから10問ずつ出題します' : '間違えた表現を思い出してみましょう'}</div>
-        </div>
-      </div>
-    </div>` : ''}
-
     ${S.totalSessions > 0 ? `
     <div class="stats-grid mb-16">
-      <div class="stat-card"><div class="val text-accent">${S.totalSessions}</div><div class="lbl">セッション</div></div>
-      <div class="stat-card"><div class="val text-green">${S.totalMinutes}</div><div class="lbl">練習時間(分)</div></div>
+      <div class="stat-card"><div class="val text-accent">${S.totalSessions}</div><div class="lbl">累計セッション</div></div>
+      <div class="stat-card"><div class="val text-green">${S.totalMinutes}分</div><div class="lbl">累計学習時間</div></div>
       <div class="stat-card" style="grid-column:span 2"><div class="val" style="color:var(--orange);font-size:20px">$${getCumulativeCost().toFixed(3)}（約${Math.round(getCumulativeCost()*USD_JPY)}円）</div><div class="lbl">累計APIコスト</div></div>
     </div>` : ''}
-
-    <div class="card mb-16" id="routineCard" style="background:linear-gradient(135deg,${new Date().getHours()<12?'#fef3c7,#fde68a':'#e0e7ff,#c7d2fe'});border:none;cursor:pointer">
-      <div class="text-sm" style="font-weight:700">${new Date().getHours()<12?'🌅':'☀️'} 自動ルーティン（約15分）</div>
-      <div class="text-xs mt-4" style="color:#1a2a3a">Free Talk 3ターン → Flash 5問 → Description 5問 → Shadowing 5文を自動連続</div>
-      <div class="text-xs mt-8" style="font-weight:600;color:var(--accent)">▶ タップしてテーマを選択</div>
-    </div>
-    <div class="card mb-16 hidden" id="routineSetup">
-      <div class="text-sm" style="font-weight:600;margin-bottom:10px">📊 レベル（全セクション共通）</div>
-      <div class="level-select">
-        ${Object.values(CEFR_LEVELS).map(function(l){ return '<div class="level-chip'+(S.ftLevel===l.id?' active':'')+'" data-rlvl="'+l.id+'">'+l.label+'</div>'; }).join('')}
-      </div>
-      <div class="text-sm" style="font-weight:600;margin:16px 0 10px">🎯 テーマを選択</div>
-      <div class="topic-grid">
-        ${Object.entries(ROUTINE_THEMES).map(function([k,v]) { return '<div class="topic-pill'+(k==='daily'?' selected':'')+'" data-rtheme="'+k+'">'+v.label+'</div>'; }).join('')}
-      </div>
-      <button class="btn btn-primary w-full mt-16" id="routineStartBtn">🚀 ルーティン開始</button>
-    </div>
-
-    <div class="card mb-16" id="coachCard" style="background:linear-gradient(135deg,#c7d2fe,#a5b4fc);border:none;cursor:pointer">
-      <div class="flex justify-between items-center">
-        <div class="text-sm" style="font-weight:700">🌙 夜の弱点コーチング（約15分）</div>
-        ${new Date().getHours() >= 16 || new Date().getHours() < 4 ? '<span class="tag tag-accent">今の時間のおすすめ</span>' : ''}
-      </div>
-      <div class="text-xs mt-4" style="color:#1a2a3a">その日の朝に練習した内容を、夜に復習して定着</div>
-      <div class="text-xs mt-8" style="font-weight:600;color:#3730a3">▶ タップして今夜のメニューを開始</div>
-    </div>
-
-    <div class="mode-card mode-freetalk mb-16" id="startFreeTalk">
-      <div class="icon">🗣️</div>
-      <h3>Free Talk</h3>
-      <p>AIと自由に英会話。フィードバック付き</p>
-      <div class="arrow">→</div>
-    </div>
-
-    <div class="mode-card mode-flash mb-16" id="startFlash">
-      <div class="icon">⚡</div>
-      <h3>Flash Training</h3>
-      <p>瞬間英作文・状況反応・パターンドリル</p>
-      <div class="arrow">→</div>
-    </div>
-
-    <div class="mode-card mode-shadow mb-16" id="startShadow">
-      <div class="icon">🎧</div>
-      <h3>Shadowing</h3>
-      <p>AIの発話を聞いて繰り返す。発音矯正</p>
-      <div class="arrow">→</div>
-    </div>
-
-    <div class="mode-card mb-16" id="startDescribe" style="background:#ffedd5;border:1.5px solid #fdba74;color:#7c2d12">
-      <div class="icon">🎨</div>
-      <h3>Description</h3>
-      <p>シナリオで自分の言葉で説明する力を鍛える</p>
-      <div class="arrow">→</div>
-    </div>
-
-    <div class="mode-card mb-16" id="startListening" style="background:#ffe4e6;border:1.5px solid #fb7185;color:#881337">
-      <div class="icon">👂</div>
-      <h3>Listening Quiz</h3>
-      <p>聞いてタップ。電車でも片手で練習</p>
-      <div class="arrow">→</div>
-    </div>
-
-    <div class="mode-card mb-16" id="startNews" style="background:#e0e7ff;border:1.5px solid #818cf8;color:#312e81">
-      <div class="icon">📰</div>
-      <h3>News Discussion</h3>
-      <p>最新ニュースを読んで英語で議論</p>
-      <div class="arrow">→</div>
-    </div>
 
     <div class="card" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
       ${vocabCount > 0 ? `<button class="btn btn-ghost" id="vocabBtn">📚 フレーズ集 (${vocabCount})</button>` : ''}
       ${logCount > 0 ? `<button class="btn btn-ghost" id="convlogBtn">💬 会話ログ (${logCount})</button>` : ''}
       ${hist.length > 0 ? `<button class="btn btn-ghost" id="histBtn">📋 履歴 (${hist.length})</button>` : ''}
       ${hist.length > 2 ? `<button class="btn btn-ghost" id="analysisBtn">📊 分析</button>` : ''}
-      ${getPronWeakWords().length > 0 ? `<button class="btn btn-ghost" id="pronBtn">🎯 発音練習 (${getPronWeakWords().length})</button>` : ''}
       <button class="btn btn-ghost" id="settingsBtn">⚙️ 設定</button>
       <a href="manual.html" class="btn btn-ghost" style="text-decoration:none">📘 マニュアル</a>
     </div>
     ${S.totalSessions > 0 ? `<div style="text-align:center;margin-top:8px">
-      <button class="btn btn-ghost" id="exportDataBtn" style="font-size:13px">📤 データ保存</button>
-      <button class="btn btn-ghost" id="importDataBtn" style="font-size:13px">📥 データ復元</button>
-      <button class="btn btn-ghost" id="clearDataBtn" style="color:var(--red);font-size:13px">🗑️ データクリア</button>
+      <button class="btn btn-ghost" id="exportDataBtn" style="font-size:13px;min-height:44px">📤 データ保存</button>
+      <button class="btn btn-ghost" id="importDataBtn" style="font-size:13px;min-height:44px">📥 データ復元</button>
+      <button class="btn btn-ghost" id="clearDataBtn" style="color:var(--red);font-size:13px;min-height:44px">🗑️ データクリア</button>
     </div>` : `<div style="text-align:center;margin-top:8px">
-      <button class="btn btn-ghost" id="importDataBtn" style="font-size:13px">📥 データ復元</button>
+      <button class="btn btn-ghost" id="importDataBtn" style="font-size:13px;min-height:44px">📥 データ復元</button>
     </div>`}
     <input type="file" id="importFileInput" accept=".json,application/json" style="display:none">
     <div class="text-xs text-muted" style="text-align:center;margin-top:8px;padding-bottom:16px">${VERSION}</div>
@@ -2060,6 +2147,12 @@ function renderHome() {
     $("routineCard").onclick = function() {
       $("routineCard").classList.add("hidden");
       $("routineSetup").classList.remove("hidden");
+      reveal($("routineSetup"));
+    };
+    $("routineClose").onclick = function() {
+      $("routineSetup").classList.add("hidden");
+      $("routineCard").classList.remove("hidden");
+      syncBack(false);
     };
   }
   var _rTheme = 'daily';
@@ -2150,7 +2243,7 @@ function startRoutine(theme) {
 }
 
 function advanceRoutine() {
-  if (!S.routine.active) { S.screen = "home"; render(); return; }
+  if (!S.routine.active) { goHome(); return; }
   S.routine.step++;
   var rt = ROUTINE_THEMES[S.routine.theme] || ROUTINE_THEMES.daily;
   if (S.routine.step === 1) {
@@ -2198,9 +2291,9 @@ function renderRoutineSummary() {
       </div>
     </div>
     ${calcCostHTML()}
-    <button class="btn btn-primary w-full mt-16 mb-16" id="rtHome">ホームに戻る</button>
+    <button class="btn btn-primary w-full mt-16 mb-16" id="rtHome" data-back>ホームに戻る</button>
   `;
-  $("rtHome").onclick = function() { S.screen = "home"; render(); };
+  $("rtHome").onclick = function() { goHome(); };
 }
 
 // ═══════════════════════════════════
@@ -2241,7 +2334,7 @@ function initNews() {
       </div>
     </div>
   `;
-  $("nwBack").onclick = () => { S.screen = "home"; render(); };
+  $("nwBack").onclick = goHome;
   document.querySelectorAll("[data-nlvl]").forEach(function(el) {
     el.onclick = function() {
       S.ftLevel = this.dataset.nlvl;
@@ -2303,7 +2396,7 @@ function renderDescribeSetup() {
     </div>
     <button class="btn btn-primary w-full mt-16" id="dsStartBtn">🎨 スタート</button>
   `;
-  $("dsBack").onclick = () => { S.screen = "home"; render(); };
+  $("dsBack").onclick = leaveScreen;
   document.querySelectorAll(".level-chip").forEach(el => {
     el.onclick = () => { S.descLevel = el.dataset.id; renderDescribeSetup(); };
   });
@@ -2311,10 +2404,11 @@ function renderDescribeSetup() {
 }
 
 async function generateDescribeQuestions() {
-  toTop();
   if (!S.routine.active) resetCost();   // a routine keeps one running total
   S.descCurrent = 0; S.descResults = [];
-  app.innerHTML = _coachLoading('🎨 シナリオを作成中...');
+  const back = () => S.routine.active ? leavePractice() : initDescribe();
+  startClock();
+  const waiting = showLoading('🎨 Description', 'シナリオを作成中...', back);
   var theme = S.routine.active && S.routine.topicLabel ? S.routine.topicLabel : DESC_THEMES[Math.floor(Math.random()*DESC_THEMES.length)];
   var setting = DESC_SETTINGS[Math.floor(Math.random()*DESC_SETTINGS.length)];
   var twist = DESC_TWISTS[Math.floor(Math.random()*DESC_TWISTS.length)];
@@ -2363,13 +2457,14 @@ JSON形式で返してください:
 {"questions": [
   {"ja": "具体的なシチュエーション（自然な日本語）", "en": "模範回答（${lvl.id}レベルの英語）", "hint": "使える表現2-3個"}
 ]}` }], "JSON only.", true, false, DESC_MODEL);
+    if (!waiting()) return;
     S.descQuestions = (safeJSON(raw).questions || []).filter(q => q && q.ja).slice(0, 5);
     if (S.descQuestions.length === 0) throw new Error("シナリオを作れませんでした。もう一度お試しください");
-    S.descCurrent = 0;
-    renderDescribePractice();
   } catch(e) {
-    app.innerHTML = `<div class="card" style="text-align:center;padding:32px"><div class="text-sm text-red">${esc(e.message)}</div><button class="btn btn-primary mt-16" onclick="generateDescribeQuestions()">🔄 もう一度</button><br><button class="btn btn-ghost mt-8" onclick="S.screen='home';render()">ホームに戻る</button></div>`;
+    if (waiting()) showLoadError('🎨 Description', e, generateDescribeQuestions, back);
+    return;
   }
+  renderDescribePractice();
 }
 
 const DESC_STEPS = ["🟢 報告","🟢 叙述","🟡 説明","🔴 比較・説得","🔴 即興対応"];
@@ -2400,7 +2495,7 @@ function renderDescribePractice() {
     </div>
     <div id="dsResult" class="hidden"></div>
   `;
-  $("dspBack").onclick = () => { if(confirm("中断しますか？")) { stopAllMedia(); S.screen="home"; render(); } };
+  $("dspBack").onclick = leavePractice;
   $("dsSkip").onclick = () => { srCancel(); S.descResults.push({ ja:q.ja, en:q.en, skipped:true }); S.descCurrent++; renderDescribePractice(); };
   if ($("dsMic")) {
     $("dsMic").onclick = function() {
@@ -2504,7 +2599,7 @@ function renderDescribeSummary() {
   var avg = mean('score');
   if (scored.length > 0) {
     var totalTime = scored.reduce((a,r)=>a+(r.responseTime||0),0), totalWords = scored.reduce((a,r)=>a+(r.wordCount||0),0);
-    saveSession({ mode:"describe", topic:"Description", level:S.descLevel, score:avg, content:mean('content'), grammar:mean('grammar'), vocabulary:mean('vocabulary'), minutes:5,
+    saveSession({ mode:"describe", topic:"Description", level:S.descLevel, score:avg, content:mean('content'), grammar:mean('grammar'), vocabulary:mean('vocabulary'), minutes:studyMinutes(),
       avgResponseTime:mean('responseTime'), wordsPerMin: totalTime > 0 ? Math.round(totalWords / (totalTime / 60000)) : 0 });
     updateStreak();
   }
@@ -2530,9 +2625,10 @@ function renderDescribeSummary() {
     <button class="btn btn-primary w-full mt-16" id="dssHome">${S.routine.active?"▶ 次へ (Shadowing)":"ホームに戻る"}</button>
     <button class="btn btn-secondary w-full mt-8 mb-16" id="dssAgain">もう一度（新しいシナリオ）</button>
   `;
-  $("dssBack").onclick = $("dssHome").onclick = () => {
+  $("dssBack").onclick = leaveScreen;
+  $("dssHome").onclick = () => {
     if (S.routine.active) { S.routine.scores.push(scored.length ? avg : null); advanceRoutine(); }
-    else { S.screen = "home"; render(); }
+    else goHome();
   };
   $("dssAgain").onclick = () => S.routine.active ? generateDescribeQuestions() : initDescribe();
 }
@@ -2592,7 +2688,7 @@ function renderListeningSetup() {
     <div class="tip">🎧 イヤホン推奨。音声を聞いてタップするだけ。発声不要なので電車でも練習できます。</div>
     <button class="btn btn-primary w-full mt-16 mb-16" id="lsStartBtn">👂 スタート（10問・約5分）</button>
   `;
-  $("lsBack").onclick = () => { S.screen = "home"; render(); };
+  $("lsBack").onclick = goHome;
   document.querySelectorAll("[data-lslvl]").forEach(el => {
     el.onclick = function() { S.lsLevel = this.dataset.lslvl; renderListeningSetup(); };
   });
@@ -2603,9 +2699,9 @@ function renderListeningSetup() {
 }
 
 async function generateListeningQuestions() {
-  toTop();
   resetCost();
-  app.innerHTML = _coachLoading('👂 リスニング問題を作成中...');
+  startClock();
+  const waiting = showLoading('👂 Listening Quiz', '問題を作成中...', initListening);
   var lvl = CEFR_LEVELS[S.lsLevel] || CEFR_LEVELS.B1;
   var typeInstruction = '';
 
@@ -2711,16 +2807,17 @@ CRITICAL RULES:
 
 Return JSON:
 {"questions": [{"type": "blank|intent|linking|reply|detail", "audio": "sentence to speak", "display": "only for blank: sentence with ____", "question": "日本語の設問", "options": ["A","B","C"], "answer": 0, "ja": "音声の和訳", "why": ["Aの理由","Bの理由","Cの理由"], "explain": "日本語の簡潔な解説（聞き取りのコツ）"}]}${varietyBlock}` }], "JSON only.", true);
+    if (!waiting()) return;
     S.lsQuestions = (safeJSON(raw).questions || []).map(tidyListeningQuestion).filter(Boolean).slice(0, 10);
     if (S.lsQuestions.length === 0) throw new Error("問題を生成できませんでした。もう一度お試しください");
     // Remember these so the next session doesn't repeat them
     safeLSSet("ett_ls_recent", recentAudio.concat(S.lsQuestions.map(function(q) { return q.audio; })).slice(-40));
-    S.lsCurrent = 0;
-    S.lsResults = [];
-    renderListeningQuestion();
   } catch(e) {
-    app.innerHTML = `<div class="card" style="text-align:center;padding:32px"><div class="text-sm text-red">${esc(e.message)}</div><button class="btn btn-primary mt-16" onclick="generateListeningQuestions()">🔄 もう一度</button><br><button class="btn btn-ghost mt-8" onclick="S.screen='home';render()">ホームに戻る</button></div>`;
+    if (waiting()) showLoadError('👂 Listening Quiz', e, generateListeningQuestions, initListening);
+    return;
   }
+  S.lsCurrent = 0; S.lsResults = [];
+  renderListeningQuestion();
 }
 
 // Check one generated item and shuffle its options (the model tends to put the right
@@ -2780,7 +2877,7 @@ function renderListeningQuestion() {
 
     <div id="lsResult" class="hidden"></div>
   `;
-  $("lsqBack").onclick = () => { if(confirm("中断しますか？")) { stopAllMedia(); S.screen="home"; render(); } };
+  $("lsqBack").onclick = leavePractice;
 
   $("lsPlayBtn").onclick = async function() {
     this.disabled = true;
@@ -2868,7 +2965,7 @@ function renderListeningSummary() {
   });
 
   updateStreak();
-  saveSession({ mode: "listening", topic: "Listening Quiz", level: S.lsLevel, score: score, minutes: 5 });
+  saveSession({ mode: "listening", topic: "Listening Quiz", level: S.lsLevel, score: score, minutes: studyMinutes() });
   flushCost();
 
   var tips = {
@@ -2903,7 +3000,7 @@ function renderListeningSummary() {
     <button class="btn btn-primary w-full mt-16" id="lssHome">ホームに戻る</button>
     <button class="btn btn-secondary w-full mt-8 mb-16" id="lssAgain">もう一度（新しい問題）</button>
   `;
-  $("lssBack").onclick = $("lssHome").onclick = () => { S.screen = "home"; render(); };
+  $("lssBack").onclick = $("lssHome").onclick = goHome;
   $("lssAgain").onclick = () => initListening();
 }
 
@@ -2996,7 +3093,7 @@ function renderPronPractice() {
     if (chip) { S._drillMode = chip.dataset.dmode; renderPronPractice(); return; }
     var t = ev.target.closest ? ev.target.closest('button') : null;
     if (!t) return;
-    if (t.id === 'ppBack') { app.onclick = null; S.screen = "home"; render(); return; }
+    if (t.id === 'ppBack') { app.onclick = null; goHome(); return; }
     if (t.id === 'ppStartDrill') { app.onclick = null; startPronDrill(); return; }
     if (t.id === 'ppClear') {
       if (confirm("発音リストを全削除しますか？")) { localStorage.removeItem("ett_pron_weak"); renderPronPractice(); }
@@ -3062,14 +3159,13 @@ function selectDrillWords(mode) {
 function pronKey(w) { return String(w || '').toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[^a-z']/g, ''); }
 
 async function startPronDrill() {
-  toTop();
-  app.onclick = null;   // release the list screen's delegated handler
   var words = selectDrillWords(S._drillMode || 'auto');
   if (words.length === 0) { alert("練習する単語がありません。Shadowingを行うと自動で追加されます。"); renderPronPractice(); return; }
   if (!S.geminiKey) { alert("Gemini APIキーを設定してください"); renderPronPractice(); return; }
 
   resetCost();
-  app.innerHTML = _coachLoading('🎯 練習文を生成中...');
+  const back = () => { toTop(); renderPronPractice(); };
+  const waiting = showLoading('🎯 発音ドリル', '練習文を作成中...', back);
 
   try {
     var wordList = words.map(w => w.word).join(', ');
@@ -3083,6 +3179,7 @@ Return JSON:
 {"drills": [{"word": "example", "tip": "日本語での発音アドバイス", "sentences": ["Example sentence 1.", "Example sentence 2."]}]}
 
 Return EXACTLY ${words.length} entries, one per word, in the same order as given.` }], "JSON only.", true);
+    if (!waiting()) return;
     // One entry per requested word, in our spelling, even if the model skipped or re-cased some
     var made = {};
     (safeJSON(raw).drills || []).forEach(function(d) { if (d && d.word) made[pronKey(d.word)] = d; });
@@ -3091,12 +3188,12 @@ Return EXACTLY ${words.length} entries, one per word, in the same order as given
       var ss = [].concat(d.sentences || []).filter(Boolean);
       return { word: w.word, tip: d.tip || '', sentences: ss.length ? ss : (w.sentence ? [w.sentence] : []) };
     });
-    S._pronDrillIdx = 0;
-    S._pronDrillResults = [];
-    renderPronDrillStep();
   } catch(e) {
-    app.innerHTML = `<div class="card"><div class="text-sm text-red">${esc(e.message)}</div><button class="btn btn-secondary mt-8" onclick="toTop();renderPronPractice()">戻る</button></div>`;
+    if (waiting()) showLoadError('🎯 発音ドリル', e, startPronDrill, back);
+    return;
   }
+  S._pronDrillIdx = 0; S._pronDrillResults = [];
+  renderPronDrillStep();
 }
 
 function renderPronDrillStep() {
@@ -3282,11 +3379,11 @@ function renderPronDrillSummary() {
       }).join('')}
     </div>` : ''}
     <div class="tip">💡 80点以上を2回出すと、その単語は練習リストから外れます</div>
-    <button class="btn btn-primary w-full mt-16" id="pdsBack">発音練習に戻る</button>
+    <button class="btn btn-primary w-full mt-16" id="pdsBack" data-back>発音練習に戻る</button>
     <button class="btn btn-ghost w-full mt-8 mb-16" id="pdsHome">ホームに戻る</button>
   `;
   $("pdsBack").onclick = function() { toTop(); renderPronPractice(); };
-  $("pdsHome").onclick = function() { S.screen = 'home'; render(); };
+  $("pdsHome").onclick = function() { goHome(); };
 }
 
 // Coloured words of a pronunciation result. target = the drilled word (underlined).
@@ -3307,10 +3404,6 @@ function scoreColorVar3(v) { return v >= 80 ? 'var(--green)' : v >= 50 ? 'var(--
 // ═══════════════════════════════════
 // 🌙 EVENING COACHING MODE (weakness-driven)
 // ═══════════════════════════════════
-function _coachLoading(t) {
-  return '<div style="text-align:center;padding:60px 0"><div class="typing" style="justify-content:center;margin-bottom:16px"><span></span><span></span><span></span></div><div class="text-sm text-muted">' + t + '</div></div>';
-}
-
 // Compute the 6 skill scores from the last 30 days (mirrors 学習分析)
 function getSkillScores() {
   var hist = getHistory();
@@ -3393,7 +3486,7 @@ function initCoach() {
     themeLabel: tp.themeLabel || '',
     themeName:  tp.marker ? (tp.marker.themeLabel || '') : '',
     todayPronWords: tp.pron.map(function(w){ return w.word; }),
-    data:{}, startTime:Date.now()
+    data:{}
   };
   resetCost();
   S.screen = 'coach';
@@ -3440,8 +3533,8 @@ function renderCoachIntro() {
     (S.coach.block==='pron' && !S.azureKey ? '<p class="text-xs text-red" style="text-align:center">⚠️ 発音採点にはAzure Speechキーが必要です</p>' : '') +
     '<button class="btn btn-primary w-full mt-16" id="coStart">🌙 スタート</button>' +
     '<button class="btn btn-ghost w-full mt-8 mb-16" id="coHome">ホームに戻る</button>';
-  $("coBack").onclick = $("coHome").onclick = function(){ S.coach.active=false; S.screen='home'; render(); };
-  $("coStart").onclick = function(){ if (getReviewQueue().length > 0) startCoachReview(); else startCoachBlock(); };
+  $("coBack").onclick = $("coHome").onclick = function(){ S.coach.active=false; goHome(); };
+  $("coStart").onclick = function(){ startClock(); if (getReviewQueue().length > 0) startCoachReview(); else startCoachBlock(); };
 }
 
 // ── Phase 1: Review ──
@@ -3461,7 +3554,7 @@ function quitCoach() {
   if (!confirm("コーチングを中断しますか？")) return;
   clearInterval(S.coach.timer);
   stopAllMedia();
-  S.coach.active = false; S.screen = 'home'; render();
+  S.coach.active = false; goHome();
 }
 
 // ── Phase 2 ──
@@ -3508,7 +3601,7 @@ function coachPartDone() {
 function coachTimes() { return S.srMode === 'webspeech' ? [90, 60, 40] : [55, 40, 30]; }
 async function startCoach432() {
   if (!srSupported()) { if (S.coach.plan) { coachPartDone(); return; } startCoachUpgrade(); return; }  // needs speech recognition
-  app.innerHTML = _coachLoading('🎯 話題を準備中...');
+  const waiting = showLoading('⚡ 4/3/2', '話題を準備中...', quitCoach);
   var lvl = S.ftLevel || 'B1';
   // Follow the morning theme when available; otherwise pick a random topic
   var topicArea = S.coach.themeLabel;
@@ -3518,10 +3611,14 @@ async function startCoach432() {
   }
   try {
     var raw = await geminiChat([{ role:'user', content:'Create ONE concrete speaking cue for a ' + lvl + ' Japanese English learner to talk about for ' + coachTimes()[0] + ' seconds. Topic area: ' + topicArea + '. Make it personal and easy to start. Return JSON: {"cue_ja":"日本語でお題（具体的に1文）","cue_en":"English version"}' }], "JSON only.", true);
+    if (!waiting()) return;
     var d = safeJSON(raw);
     S.coach.data.cue = d.cue_ja || (topicArea + 'について話してください');
     S.coach.data.cueEn = d.cue_en || '';
-  } catch(e) { S.coach.data.cue = (topicArea || '最近あった出来事') + 'について話してください'; S.coach.data.cueEn = ''; }
+  } catch(e) {
+    if (!waiting()) return;
+    S.coach.data.cue = (topicArea || '最近あった出来事') + 'について話してください'; S.coach.data.cueEn = '';
+  }
   S.coach.data.round = 0;
   S.coach.data.times = coachTimes();
   S.coach.data.wpm = [];
@@ -3609,7 +3706,7 @@ function renderCoach432Summary() {
   var improved = spokenRounds.length >= 2 && last >= spokenRounds[0];
   var doneLabel = (S.coach.plan ? '次へ →' : '仕上げへ →');
   app.innerHTML =
-    '<div class="navbar"><div class="title">⚡ 4/3/2 完了</div></div>' +
+    '<div class="navbar"><button class="back" id="c4sBack">←</button><div class="title">⚡ 4/3/2 完了</div></div>' +
     '<div class="summary-header"><div class="score" style="color:var(--accent)">' + last + '</div><div class="label">最終ラウンド WPM</div></div>' +
     '<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;gap:8px">' +
       [0,1,2].map(function(k){ return '<div><div style="font-weight:700;font-size:18px">' + (w[k]!=null?w[k]:'-') + '</div><div class="text-xs text-muted">' + S.coach.data.times[k] + '秒</div></div>'; }).join('') +
@@ -3618,6 +3715,7 @@ function renderCoach432Summary() {
       '<div id="c4Eval"><div class="typing" style="justify-content:center"><span></span><span></span><span></span></div><div class="text-xs text-muted" style="text-align:center">同じ話題を段階的に端的にまとめ直せているか分析中...</div></div>' +
     '</div>' +
     '<div id="c4After"></div>';
+  $("c4sBack").onclick = quitCoach;
   // Evaluate content + summarization progression (async); fall back to just the button
   evaluateCoach432(doneLabel);
 }
@@ -3630,6 +3728,7 @@ function _c4NextButton(label) {
 }
 
 async function evaluateCoach432(doneLabel) {
+  var card = $("c4Eval");
   var tr = S.coach.data.transcripts || [];
   var times = S.coach.data.times || [55,40,30];
   var spoken = tr.filter(function(t){ return t && t.trim().split(/\s+/).filter(Boolean).length >= 2; });
@@ -3670,6 +3769,7 @@ async function evaluateCoach432(doneLabel) {
 'Return JSON ONLY:\n' +
 '{"content":{"score":75,"note":"日本語で一言"},"grammar":{"score":75,"note":"日本語で一言"},"conciseness":{"score":75,"note":"日本語で、段階を追って端的にまとめ直せているかの講評"},"corrections":[{"original":"","corrected":"","explanation":"日本語"}],"model_short":"...","model_full":"...","model_full_note":"日本語で一言","comment":"日本語で総評（良い点＋次の一歩）"}'
     }], "Fluency drill examiner. JSON only.", true, false, null, "low");
+    if (!card.isConnected) return;     // left without waiting
     var ev = safeJSON(raw);
     var sC = needScore(ev.content && ev.content.score), sG = needScore(ev.grammar && ev.grammar.score), sS = needScore(ev.conciseness && ev.conciseness.score);
     var overall = Math.round(sC*0.35 + sG*0.25 + sS*0.40); // summarization weighted highest
@@ -3704,6 +3804,7 @@ async function evaluateCoach432(doneLabel) {
       document.querySelectorAll('.c4-speak').forEach(function(b){ b.onclick = function(){ quickSpeak(this.dataset.text, this.dataset.slow ? 0.85 : undefined); }; });
     }
   } catch(e) {
+    if (!card.isConnected) return;
     if ($("c4Eval")) {
       $("c4Eval").innerHTML = '<div class="text-xs text-red">' + esc(e.message) + '</div><button class="btn btn-secondary w-full mt-8" id="c4Again">🔄 もう一度評価する</button>';
       $("c4Again").onclick = function() { this.disabled = true; this.textContent = '⏳ 評価中...'; evaluateCoach432(doneLabel); };
@@ -3725,18 +3826,18 @@ function startCoachUpgrade() {
   renderCoachUpgrade();
 }
 async function renderCoachUpgrade() {
-  toTop();
   var i = S.coach.data.upIdx || 0;
   if (i >= (S.coach.data.upCount || 2)) { coachPartDone(); return; }
-  app.innerHTML = _coachLoading('✨ お題を準備中...');
+  const waiting = showLoading('✨ 言い換え', 'お題を準備中...', quitCoach);
   var lvl = S.ftLevel || 'B1';
   var focusMap = { grammar:'grammatical accuracy (tenses, articles, agreement)', vocab:'richer vocabulary and natural collocations', natural:'natural, native-like phrasing' };
   var focus = focusMap[S.coach.weakKey] || 'natural phrasing';
   var themeCtx = S.coach.themeLabel ? ' Relate the situation to the theme "' + S.coach.themeLabel + '" (what they practiced this morning).' : '';
   try {
     var raw0 = await geminiChat([{ role:'user', content:'Give ONE short, concrete speaking prompt for a ' + lvl + ' Japanese learner — a real everyday situation to respond to in 1-2 English sentences.' + themeCtx + ' Return JSON: {"ja":"日本語のお題（1文・具体的に）","hint":"使えるヒント（日本語）"}' }], "JSON only.", true);
+    if (!waiting()) return;
     S.coach.data.upPrompt = safeJSON(raw0);
-  } catch(e) { S.coach.data.upPrompt = { ja:(S.coach.themeLabel ? '「'+S.coach.themeLabel+'」について英語で話してください' : '週末の予定を友人に英語で伝えてください'), hint:'' }; }
+  } catch(e) { if (!waiting()) return; S.coach.data.upPrompt = { ja:(S.coach.themeLabel ? '「'+S.coach.themeLabel+'」について英語で話してください' : '週末の予定を友人に英語で伝えてください'), hint:'' }; }
   var q = S.coach.data.upPrompt || { ja:'', hint:'' };
   app.innerHTML =
     '<div class="navbar"><button class="back" id="cuBack">←</button><div class="title">✨ 言い換え ' + (i+1) + '/' + S.coach.data.upCount + '</div></div>' +
@@ -3803,7 +3904,7 @@ async function renderCoachUpgrade() {
 
 // ── Pronunciation mini (Azure) ──
 async function startCoachPron() {
-  app.innerHTML = _coachLoading('🎧 発音文を準備中...');
+  const waiting = showLoading('🎧 発音', '練習文を準備中...', quitCoach);
   var lvl = CEFR_LEVELS[S.ftLevel] || CEFR_LEVELS.B1;
   try {
     // Prefer THIS MORNING's mispronounced words; otherwise the overall weakest
@@ -3814,8 +3915,9 @@ async function startCoachPron() {
     var themeExtra = S.coach.themeLabel ? ' Keep the sentences related to the theme "' + S.coach.themeLabel + '".' : '';
     var nSent = S.coach.plan ? 2 : 3;  // shorter when part of the 総ざらい chain
     var raw = await geminiChat([{ role:'user', content:'Generate ' + nSent + ' natural spoken English sentences for shadowing at ' + lvl.id + ' level.\n' + lvl.shadowRules + '\n' + extra + themeExtra + '\nReturn JSON: {"sentences":[{"en":"...","ja":"..."}]}' }], "JSON only.", true);
+    if (!waiting()) return;
     S.coach.data.pron = (safeJSON(raw).sentences || []).slice(0, nSent);
-  } catch(e) { S.coach.data.pron = []; }
+  } catch(e) { if (!waiting()) return; S.coach.data.pron = []; }
   if (!S.coach.data.pron.length) { if (S.coach.plan) { coachPartDone(); return; } startCoach432(); return; }  // fallback
   S.coach.data.pIdx = 0; S.coach.data.pScores = [];
   S.ftVoice = pickVoice('shadow');
@@ -3906,7 +4008,7 @@ function startCoachWrap() {
     topic: '🌙 ' + (S.coach.daily && S.coach.themeLabel ? S.coach.themeLabel : ('弱点: ' + S.coach.weakName)),
     level: S.ftLevel,
     score: S.coach.data.blockScore || 0,
-    minutes: Math.max(1, Math.round((Date.now() - (S.coach.startTime || Date.now())) / 60000))
+    minutes: studyMinutes()
   });
   flushCost();
   var chunks = S.coach.data.chunks || [];
@@ -3925,8 +4027,8 @@ function renderCoachWrap() {
     (chunks.length ? '<div class="card"><div class="text-sm" style="font-weight:600;margin-bottom:8px">🎯 今日の表現（復習に追加済み）</div>' + chunks.map(function(c){ return '<div class="challenge-expr"><div class="expr-en">' + esc(c.en) + '</div><div class="expr-ja">' + esc(c.ja||'') + '</div></div>'; }).join('') + '</div>' : '') +
     '<div class="card" style="background:#f0fdf4;border-color:#bbf7d0"><div class="text-sm">おつかれさまでした。夜に復習した内容は睡眠中に定着します。明日の朝はルーティンで軽く口を動かしましょう 🌅</div></div>' +
     calcCostHTML() +
-    '<button class="btn btn-primary w-full mt-16 mb-16" id="cwHome">ホームに戻る</button>';
-  $("cwHome").onclick = function(){ S.coach.active=false; S.screen='home'; render(); };
+    '<button class="btn btn-primary w-full mt-16 mb-16" id="cwHome" data-back>ホームに戻る</button>';
+  $("cwHome").onclick = function(){ S.coach.active=false; goHome(); };
 }
 
 // ═══════════════════════════════════
@@ -4276,7 +4378,7 @@ function renderFreeTalkSetup() {
     <button class="btn btn-primary w-full mt-16" id="startChatBtn" ${!selTopic || ((FT_ALL_TOPICS.find(t=>t.id===selTopic)?.prompt==='__CUSTOM__' || FT_ALL_TOPICS.find(t=>t.id===selTopic)?.prompt==='__NEWS_CUSTOM__') && !S.ftCustomTopic)?'disabled':''}>会話をスタート</button>
     ${!S.azureKey ? '<p class="text-xs text-red mt-8" style="text-align:center">⚠️ Azure Speech未設定：AI音声読み上げが使えません</p>' : ''}
   `;
-  $("ftBack").onclick = () => { S.screen = "home"; render(); };
+  $("ftBack").onclick = leaveScreen;
 
   // Category select
   document.querySelectorAll("#catGrid .topic-pill").forEach(el => {
@@ -4372,7 +4474,7 @@ async function startFreeTalkSession() {
   S.ftWhoseTurn = 'ai';
   S.ftSessionId = (S.ftSessionId || 0) + 1;
   S.ftTurnCount = 0;  // Reset turn count for News and other direct starts
-  S.ftStartTime = Date.now();
+  startClock();
   S.ftResponseTimes = [];
   S.ftTotalWords = 0;
   resetCost();
@@ -4554,11 +4656,11 @@ function renderFreeTalkChat() {
   if (typed) $("chatInput").value = typed;
   if (typing && !$("chatInput").disabled) $("chatInput").focus();
   $("ftChatBack").onclick = async () => {
-    if (S.ftEnding) {
-      if (!confirm("フィードバックを待たずにホームに戻りますか？\nこの会話は記録に残りません。")) return;
+    if (S.ftEnding || S.ftWhoseTurn === 'failed') {      // the conversation is not saved yet
+      if (!confirm((S.ftEnding ? "フィードバックを待たずに" : "フィードバックを受け取らずに") + "ホームに戻りますか？\nこの会話は記録に残りません。")) return;
       S.ftEnding = false;
       leaveFreeTalk();
-      S.screen = "home"; render();
+      goHome();
       return;
     }
     if (S.ftSessionActive && S.ftTurnCount > 0) {
@@ -4566,7 +4668,7 @@ function renderFreeTalkChat() {
       return;
     }
     leaveFreeTalk();
-    S.screen = "home"; render();
+    goHome();
   };
   $("ftEndBtn").onclick = async () => { await endFreeTalkSession(); };
   if ($("ftEndInline")) $("ftEndInline").onclick = async () => { await endFreeTalkSession(); };
@@ -4575,7 +4677,7 @@ function renderFreeTalkChat() {
   if ($("ftSkipFb")) $("ftSkipFb").onclick = () => {
     leaveFreeTalk();
     if (S.routine.active) { S.routine.scores.push(null); advanceRoutine(); }
-    else { S.screen = "home"; render(); }
+    else goHome();
   };
 
   // Send text
@@ -5138,7 +5240,7 @@ async function endFreeTalkSession() {
       S.routine.scores.push(null); advanceRoutine();
     } else {
       leaveFreeTalk();
-      S.screen = "home"; render();
+      goHome();
     }
     return;
   }
@@ -5148,7 +5250,7 @@ async function endFreeTalkSession() {
   stopAllMedia();
   S.ftWhoseTurn = 'ending';
   renderFreeTalkChat();
-  const elapsed = Math.max(1, Math.round((Date.now() - (S.ftStartTime || Date.now())) / 60000));
+  const minutes = studyMinutes();      // up to here: waiting for the feedback is not practice
   const topic = FT_ALL_TOPICS.find(t => t.id === S.ftTopic);
   const sid = S.ftSessionId;
 
@@ -5193,7 +5295,7 @@ Each correction needs "tag": the single main error type, one of: tense|article|p
       naturalness: fb.naturalness?.score || 0,
       avgResponseTime: S.ftResponseTimes.length > 0 ? Math.round(S.ftResponseTimes.reduce((a,b)=>a+b,0)/S.ftResponseTimes.length) : 0,
       wordsPerMin: S.ftResponseTimes.length > 0 && S.ftTotalWords > 0 ? Math.round(S.ftTotalWords / (S.ftResponseTimes.reduce((a,b)=>a+b,0) / 60000)) : 0,
-      minutes: elapsed, turns: S.ftTurnCount, voice: S.ftVoice,
+      minutes, turns: S.ftTurnCount, voice: S.ftVoice,
     });
     flushCost();
 
@@ -5253,7 +5355,7 @@ Each correction needs "tag": the single main error type, one of: tense|article|p
 function renderReview() {
   toTop();
   const fb = S._lastFeedback;
-  if (!fb) { S.screen = "home"; render(); return; }
+  if (!fb) { goHome(); return; }
 
   const scoreColor = fb.overallScore >= 80 ? "var(--green)" : fb.overallScore >= 60 ? "var(--yellow)" : "var(--red)";
   const corrections = (fb.corrections || []).map(c => `
@@ -5329,9 +5431,10 @@ function renderReview() {
   // Insert cost card before buttons
   const costPos = app.querySelector('#revHome');
   if (costPos) costPos.insertAdjacentHTML('beforebegin', calcCostHTML());
-  $("revBack").onclick = $("revHome").onclick = () => {
+  $("revBack").onclick = leaveScreen;
+  $("revHome").onclick = () => {
     if (S.routine.active) { S.routine.scores.push(fb.overallScore || 0); advanceRoutine(); }
-    else { S.screen = "home"; render(); }
+    else goHome();
   };
   $("revAgain").onclick = () => initFreeTalk();
 }
@@ -5383,7 +5486,7 @@ function renderFlashSetup() {
     <button class="btn btn-primary w-full mt-16" id="flashStartBtn">10問スタート</button>
     ${!S.azureKey ? '<p class="text-xs text-red mt-8" style="text-align:center">⚠️ Azure Speech未設定：AI音声読み上げ不可</p>' : ''}
   `;
-  $("flBack").onclick = () => { S.screen = "home"; render(); };
+  $("flBack").onclick = leaveScreen;
   document.querySelectorAll(".level-chip").forEach(el => {
     el.onclick = () => { S.flashLevel = el.dataset.id; renderFlashSetup(); };
   });
@@ -5394,16 +5497,12 @@ function renderFlashSetup() {
 }
 
 async function generateFlashQuestions() {
-  toTop();
   // Flash用に音声自動選択 & コストリセット
   S.ftVoice = pickVoice("flash");
   if (!S.routine.active) resetCost();
-  app.innerHTML = `
-    <div style="text-align:center;padding:80px 0">
-      <div class="typing" style="justify-content:center;margin-bottom:16px"><span></span><span></span><span></span></div>
-      <div class="text-sm text-muted">問題を生成中...</div>
-    </div>
-  `;
+  const back = () => S.routine.active ? leavePractice() : initFlash();
+  startClock();
+  const waiting = showLoading('Flash Translation', '問題を作成中...', back);
   const cat = FLASH_CATEGORIES.find(c => c.id === S.flashCategory);
   const lvlRules = (CEFR_LEVELS[S.flashLevel] || CEFR_LEVELS.A2).flashRules;
 
@@ -5500,6 +5599,7 @@ Respond ONLY in JSON:
 
   try {
     const raw = await geminiChat([{ role: "user", content: prompt }], "Generate translation exercises. JSON only.", true);
+    if (!waiting()) return;
     const data = safeJSON(raw);
     S.flashQuestions = [].concat(data.questions || []).filter(q => q && q.ja && q.en).slice(0, 10);
     if (S.flashQuestions.length === 0) throw new Error("問題を作れませんでした。もう一度お試しください");
@@ -5509,21 +5609,12 @@ Respond ONLY in JSON:
     if (S.routine.active && S.routine.flashLimit) {
       S.flashQuestions = S.flashQuestions.slice(0, S.routine.flashLimit);
     }
-    S.flashCurrent = 0;
-    S.flashResults = [];
-    renderFlashQuestion();
   } catch(e) {
-    app.innerHTML = `
-      <div class="card" style="text-align:center;padding:32px">
-        <div style="font-size:24px;margin-bottom:12px">❌</div>
-        <div class="text-sm">${esc(e.message)}</div>
-        <button class="btn btn-secondary mt-16" id="flashRetry">リトライ</button>
-        <button class="btn btn-ghost mt-8" id="flashBack">戻る</button>
-      </div>
-    `;
-    $("flashRetry").onclick = () => generateFlashQuestions();
-    $("flashBack").onclick = () => { srCancel(); S.screen = "home"; render(); };
+    if (waiting()) showLoadError('Flash Translation', e, generateFlashQuestions, back);
+    return;
   }
+  S.flashCurrent = 0; S.flashResults = [];
+  renderFlashQuestion();
 }
 
 function renderFlashQuestion() {
@@ -5569,9 +5660,7 @@ function renderFlashQuestion() {
     <button class="btn btn-ghost w-full" id="flashSkipBtn">スキップ →</button>
   `;
 
-  $("flqBack").onclick = () => {
-    if (confirm("練習を中断しますか？")) { stopAllMedia(); S.screen = "home"; render(); }
-  };
+  $("flqBack").onclick = leavePractice;
   $("flashSkipBtn").onclick = () => {
     srCancel();     // or the running take would be graded against the next question
     S.flashResults.push({ ja: q.ja, en: q.en, userAnswer: "", skipped: true });
@@ -5774,7 +5863,7 @@ function renderFlashSummary() {
     saveSession({
       mode: "flash",
       topic: FLASH_CATEGORIES.find(c => c.id === S.flashCategory)?.label || S.flashCategory,
-      level: S.flashLevel, score: avg, minutes: 5, voice: S.ftVoice,
+      level: S.flashLevel, score: avg, minutes: studyMinutes(), voice: S.ftVoice,
       avgResponseTime: mean(timed, r => r.responseTime), wordsPerMin: totalTime > 0 ? Math.round(totalWords / (totalTime / 60000)) : 0,
     });
     updateStreak();
@@ -5828,9 +5917,10 @@ function renderFlashSummary() {
   // Insert cost card
   const fsCostPos = app.querySelector('#fsHome');
   if (fsCostPos) fsCostPos.insertAdjacentHTML('beforebegin', calcCostHTML());
-  $("fsBck").onclick = $("fsHome").onclick = () => {
+  $("fsBck").onclick = leaveScreen;
+  $("fsHome").onclick = () => {
     if (S.routine.active) { S.routine.scores.push(answered.length ? avg : null); advanceRoutine(); }
-    else { S.screen = "home"; render(); }
+    else goHome();
   };
   $("fsAgain").onclick = () => S.routine.active ? generateFlashQuestions() : initFlash();
 }
@@ -5895,7 +5985,7 @@ function renderShadowSetup() {
     <button class="btn btn-primary w-full mt-16" id="shStartBtn">5文スタート</button>
     ${!S.azureKey ? '<p class="text-xs text-red mt-8" style="text-align:center">⚠️ Azure Speech キーが未設定です。聞いて真似る練習はできますが、採点はされません。</p>' : ''}
   `;
-  $("shBack").onclick = () => { S.screen = "home"; render(); };
+  $("shBack").onclick = leaveScreen;
   if ($("shHideToggle")) $("shHideToggle").onchange = (e) => { S.shadowHideText = e.target.checked; renderShadowSetup(); };
   document.querySelectorAll(".level-chip").forEach(el => {
     el.onclick = () => { S.shadowLevel = el.dataset.id; renderShadowSetup(); };
@@ -5904,10 +5994,11 @@ function renderShadowSetup() {
 }
 
 async function generateShadowSentences() {
-  toTop();
   S.ftVoice = pickVoice("shadow");
   if (!S.routine.active) resetCost();
-  app.innerHTML = `<div style="text-align:center;padding:80px 0"><div class="typing" style="justify-content:center;margin-bottom:16px"><span></span><span></span><span></span></div><div class="text-sm text-muted">文を生成中...</div></div>`;
+  const back = () => S.routine.active ? leavePractice() : initShadow();
+  startClock();
+  const waiting = showLoading('Shadowing', '文を作成中...', back);
   try {
     const lvl = CEFR_LEVELS[S.shadowLevel] || CEFR_LEVELS.B1;
     // Variety seeds for shadowing
@@ -5929,15 +6020,16 @@ ${lvl.shadowRules}
 ${themeHint} Avoid generic textbook sentences. Make them sound like real things people actually say.
 ${shRecent.length ? `\nDO NOT REUSE these sentences or close variants (recently used):\n- ${shRecent.slice(-20).join('\n- ')}\n` : ''}
 Return JSON: {"sentences": [{"en": "sentence", "ja": "Japanese translation"}]}` }], "JSON only.", true);
+    if (!waiting()) return;
     S.shadowSentences = (safeJSON(raw).sentences || []).filter(function(x) { return x && x.en; }).slice(0, 5);
     if (!S.shadowSentences.length) throw new Error("文を作れませんでした。もう一度お試しください");
     safeLSSet("ett_shadow_recent", shRecent.concat(S.shadowSentences.map(function(x) { return x.en; })).slice(-30));
-    S.shadowCurrent = 0;
-    S.shadowResults = [];
-    renderShadowPractice();
   } catch(e) {
-    app.innerHTML = `<div class="card" style="text-align:center;padding:32px"><div class="text-sm text-red">${esc(e.message)}</div><button class="btn btn-primary mt-16" onclick="generateShadowSentences()">🔄 もう一度</button><br><button class="btn btn-ghost mt-8" onclick="S.screen='home';render()">ホームに戻る</button></div>`;
+    if (waiting()) showLoadError('Shadowing', e, generateShadowSentences, back);
+    return;
   }
+  S.shadowCurrent = 0; S.shadowResults = [];
+  renderShadowPractice();
 }
 
 function renderShadowPractice() {
@@ -5970,7 +6062,7 @@ function renderShadowPractice() {
     b.disabled = false; b.className = "btn btn-secondary mt-8"; b.textContent = label || "🎤 自分で言ってみる"; b.onclick = startRecording;
   };
   const next = () => { stopAllMedia(); S.shadowCurrent++; renderShadowPractice(); };
-  $("shpBack").onclick = () => { if(confirm("中断しますか？")) { stopAllMedia(); if(S.shadowLastRecordingUrl){URL.revokeObjectURL(S.shadowLastRecordingUrl);S.shadowLastRecordingUrl=null;} S.screen="home"; render(); } };
+  $("shpBack").onclick = leavePractice;
   $("shNextBtn").onclick = next;
   $("shSkipBtn").onclick = () => { S.shadowResults.push({ en: sent.en, ja: sent.ja, skipped: true }); next(); };
   $("shListenBtn").onclick = async () => {
@@ -6095,7 +6187,7 @@ function renderShadowSummary() {
   const factor = ({A1: 0.85, A2: 0.92, B1: 1.0, B2: 1.08, C1: 1.15}[S.shadowLevel] || 1.0) * (S.shadowHideText ? 1.10 : 1.0);
   const norm = v => Math.min(100, Math.round(v * factor));
   if (scored.length > 0 && !retry) {
-    saveSession({ mode: "shadow", topic: "Shadowing", level: S.shadowLevel, score: norm(avg), accuracy: norm(mean('accuracy')), fluency: norm(mean('fluency')), completeness: mean('completeness'), hideText: S.shadowHideText, rawScore: avg, minutes: 3, voice: S.ftVoice });
+    saveSession({ mode: "shadow", topic: "Shadowing", level: S.shadowLevel, score: norm(avg), accuracy: norm(mean('accuracy')), fluency: norm(mean('fluency')), completeness: mean('completeness'), hideText: S.shadowHideText, rawScore: avg, minutes: studyMinutes(), voice: S.ftVoice });
     updateStreak();
   }
   flushCost();
@@ -6147,9 +6239,10 @@ function renderShadowSummary() {
     <button class="btn btn-secondary w-full mt-8 mb-16" id="shsAgain">もう一度（新しい文）</button>
   `;
 
-  $("shsBack").onclick = $("shsHome").onclick = () => {
+  $("shsBack").onclick = leaveScreen;
+  $("shsHome").onclick = () => {
     if (S.routine.active) { S.routine.scores.push(scored.length ? avg : null); advanceRoutine(); }
-    else { S.screen = "home"; render(); }
+    else goHome();
   };
   $("shsAgain").onclick = () => initShadow();
   if ($("shRetryWorst")) {
@@ -6275,7 +6368,6 @@ function renderReviewCard(m, o) {
 
 function renderReviewQuiz() {
   const queue = getReviewQueue();
-  const goHome = () => { stopAudio(); S.screen = "home"; render(); };
   if (queue.length === 0) {
     app.innerHTML = `<div class="navbar"><button class="back" id="rqBack">←</button><div class="title">📝 復習</div></div>
       <div class="card" style="text-align:center;padding:40px">
@@ -6302,7 +6394,7 @@ function renderReviewQuiz() {
         ${left > 0 ? `<div class="text-xs text-muted mt-8">あと${left}問あります（「まだ」にした問題も含みます）</div>` : ''}
       </div>
       ${left > 0 ? '<button class="btn btn-primary w-full mt-16" id="rqMore">続けて復習する</button>' : ''}
-      <button class="btn ${left > 0 ? 'btn-secondary' : 'btn-primary'} w-full mt-8 mb-16" id="rqHome">ホームに戻る</button>`;
+      <button class="btn ${left > 0 ? 'btn-secondary' : 'btn-primary'} w-full mt-8 mb-16" id="rqHome" data-back>ホームに戻る</button>`;
     if ($("rqMore")) $("rqMore").onclick = renderReviewQuiz;
     $("rqHome").onclick = goHome;
   };
@@ -6344,7 +6436,7 @@ function renderVocabNotebook() {
     </div>`).join('')}
     ${vocab.length > 0 ? `<button class="btn btn-ghost w-full mt-16 mb-16" id="vnClear" style="color:var(--red)">🗑️ すべてクリア</button>` : ''}
   `;
-  $("vnBack").onclick = () => { S.screen = "home"; render(); };
+  $("vnBack").onclick = goHome;
   if ($("vnClear")) $("vnClear").onclick = () => { if(confirm("フレーズ集をすべてクリアしますか？")) { localStorage.removeItem("ett_vocab"); renderVocabNotebook(); } };
 
   // Individual delete
@@ -6443,7 +6535,7 @@ function renderConvLog() {
       </div>`;
     }).join('')}
   `;
-  $("clBack").onclick = () => { S.screen = "home"; render(); };
+  $("clBack").onclick = goHome;
   // Toggle detail
   document.querySelectorAll('.log-header').forEach(header => {
     header.onclick = () => {

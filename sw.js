@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ett-v2026.10.17a';
+const CACHE_NAME = 'ett-v2026.12.30a';
 const ASSETS = ['./', './index.html', './manifest.json', './manual.html', './icon-192.png', './icon-512.png', './apple-touch-icon-180.png', './apple-touch-icon-167.png', './apple-touch-icon-152.png', './apple-touch-icon-120.png'];
 
 self.addEventListener('install', e => {
@@ -20,10 +20,10 @@ self.addEventListener('fetch', e => {
   if (e.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
     e.respondWith(
       fetch(e.request).then(res => {
-        const clone = res.clone();
-        caches.open(CACHE_NAME).then(c => c.put(e.request, clone));
+        // Keep good answers only: a 404 during a deploy must not become the offline page
+        if (res.ok) { const clone = res.clone(); caches.open(CACHE_NAME).then(c => c.put(e.request, clone)); }
         return res;
-      }).catch(() => caches.match(e.request))
+      }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('./index.html')))
     );
     return;
   }
@@ -31,8 +31,7 @@ self.addEventListener('fetch', e => {
   // Other assets: cache-first
   e.respondWith(
     caches.match(e.request).then(r => r || fetch(e.request).then(res => {
-      const clone = res.clone();
-      caches.open(CACHE_NAME).then(c => c.put(e.request, clone));
+      if (res.ok) { const clone = res.clone(); caches.open(CACHE_NAME).then(c => c.put(e.request, clone)); }
       return res;
     }))
   );

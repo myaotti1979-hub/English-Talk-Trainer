@@ -4,9 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>English Talk Trainer マニュアル</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Hiragino Sans','Noto Sans JP',system-ui,sans-serif;background:#f8fafc;color:#1a2a3a;line-height:1.8;font-size:16px}
+body{font-family:'Noto Sans JP',system-ui,sans-serif;background:#f8fafc;color:#1a2a3a;line-height:1.8;font-size:16px}
 .c{max-width:720px;margin:0 auto;padding:24px 20px 80px}
 h1{font-size:28px;font-weight:800;margin:32px 0 8px;color:#4f46e5}
 h2{font-size:22px;font-weight:700;margin:40px 0 12px;padding-bottom:8px;border-bottom:2px solid #4f46e5}
@@ -15,7 +18,8 @@ p{margin:8px 0 16px}
 .card{background:#fff;border:1.5px solid #e2e8f0;border-radius:14px;padding:20px;margin:16px 0}
 table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
 th,td{padding:9px 11px;border:1px solid #e2e8f0;text-align:left;vertical-align:top}
-th{background:#f1f5f9;font-weight:600}
+th{background:#f1f5f9;font-weight:600;white-space:nowrap}
+.nw td:first-child,td.nw{white-space:nowrap}
 .tip{background:#f0fdf4;border-left:4px solid #059669;padding:12px 16px;border-radius:0 8px 8px 0;margin:12px 0;font-size:14px}
 .warn{background:#fef3c7;border-left:4px solid #f59e0b;padding:12px 16px;border-radius:0 8px 8px 0;margin:12px 0;font-size:14px}
 a{color:#4f46e5}
@@ -24,14 +28,14 @@ li{margin:5px 0}
 .toc{background:#fff;border:1.5px solid #e2e8f0;border-radius:14px;padding:20px;margin:20px 0}
 .toc a{display:block;padding:4px 0;font-size:15px;text-decoration:none}
 .bg{display:inline-block;padding:3px 10px;border-radius:12px;font-size:13px;font-weight:600}
-code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px}
+code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px;font-family:inherit}
 </style>
 </head>
 <body>
 <div class="c">
 <a href="./" style="font-weight:600;font-size:14px;text-decoration:none">← アプリに戻る</a>
 <h1>📘 English Talk Trainer</h1>
-<p>AI英会話トレーニング v2026.10.17a</p>
+<p>AI英会話トレーニング v2026.12.30a</p>
 
 <div class="toc">
 <strong>目次</strong>
@@ -59,6 +63,8 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px}
 <p><strong>Gemini API Key（必須）</strong> — <a href="https://aistudio.google.com/apikey" target="_blank">Google AI Studio</a>で無料取得</p>
 <p><strong>Azure Speech Key（推奨）</strong> — <a href="https://portal.azure.com/" target="_blank">Azure Portal</a> → Speech Services</p>
 </div>
+<p>キーは伏せ字で表示されます。確認したいときは「👁 キーを表示」を押してください。</p>
+<div class="tip">📥 機種変更の場合は、最初の画面の「バックアップから復元」を先に使ってください。くわしくは <a href="#settings">15. 設定・データ移行</a>。</div>
 <div class="tip">💡 Azure Keyがなくてもテキスト入力とブラウザ音声で使えます。ただし Shadowing の発音評価と発音ドリルの採点には必須です。</div>
 
 <h2 id="routine">2. 🚀 自動ルーティン</h2>
@@ -73,10 +79,11 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px}
 </ol>
 </div>
 <p><strong>レベルは開始画面で選択</strong>し、4セクションすべてに適用されます。テーマも全セクションで統一されるので、Free Talkで話した話題がそのままFlash・Description・Shadowingに引き継がれます。</p>
+<p>途中でホームに戻ると、ルーティンはそこで終わります。終えたセクションの記録は残ります。何も答えずに進めたセクションは、総合スコアに入りません。</p>
 <p>12テーマ: 日常 / ビジネス / 旅行 / 意見・社会 / 食べ物 / 経済・金融 / テクノロジー / 健康 / 文化 / 趣味 / 家族 / 自分のこと</p>
 
 <h2 id="freetalk">3. 🗣️ Free Talk</h2>
-<p>17カテゴリ・221トピック（うち🎭ロールプレイ68種）。全カテゴリでフリーワード入力も可能。</p>
+<p>17カテゴリ・219トピック（うち🎭ロールプレイ68種）。全カテゴリでフリーワード入力も可能。</p>
 <h3>ターン数</h3>
 <p>3 / 5 / 7 / 10 / ∞ から選択。表示は「あなた2/5」のように<strong>自分の発言回数</strong>を数えます（AIの発言は含みません）。∞ の場合は「🏁 終了してフィードバック」で手動終了。</p>
 <h3>🙋 自分からスタート</h3>
@@ -85,6 +92,13 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px}
 <p>毎回質問で返すのではなく、共感・自分の話・リアクション・エピソードを自然に混ぜます。尋問ではなく会話になるよう設計しています。</p>
 <h3>チャレンジ表現</h3>
 <p>22スキルカテゴリから、その話題で使いやすい短いフレーズ（2〜6語）を提示。使えなかった表現は自動で復習キューに入ります。</p>
+<h3>うまくいかないとき</h3>
+<ul>
+<li><strong>送信に失敗した</strong> — 発言は入力欄に戻ります。↑で送り直せます</li>
+<li><strong>フィードバックが取れなかった</strong> — 「🔄 もう一度取得」を押すと、会話はそのままで採点だけやり直します</li>
+<li><strong>フィードバックを待てない</strong> — 「←」でホームに戻れます。その会話は記録に残りません</li>
+<li><strong>何も話さずに終了した</strong> — 採点も記録もされません</li>
+</ul>
 
 <h2 id="flash">4. ⚡ Flash Training</h2>
 <table>
@@ -93,8 +107,8 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px}
 <tr><td>⚡ 状況反応</td><td>状況説明を読んで英語で即応答（翻訳ではない）</td></tr>
 <tr><td>🔄 パターンドリル</td><td>同じ型を複数状況で反復し自動化する</td></tr>
 </table>
-<p>30シード×10文体で40,600通り以上。直近50問は再出題されません。</p>
-<div class="tip">💡 大文字・句読点は評価対象外です（音声入力で制御できないため）。スキップした問題は平均点から除外されます。</div>
+<p>30シード×10文体で40,600通り以上。直近30問と似た問題は避けて出題します。</p>
+<div class="tip">💡 大文字・句読点は評価対象外です（音声入力で制御できないため）。スキップした問題と、通信エラーで採点できなかった問題は、平均点から除外されます。</div>
 
 <h2 id="describe">5. 🎨 Description</h2>
 <p>具体的なシナリオを与えられ、自分の言葉で説明する独立モード。5問が段階的に難しくなります。</p>
@@ -108,8 +122,16 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px}
 </ol>
 </div>
 <p>例:「今朝、駅でコーヒーをこぼして隣の外国人のコートを汚してしまった。英語でなんて謝る？」</p>
-<p>評価は内容の適切さ・語彙の幅・文法。模範解答に加えて✨改善案が出ます。テーマ×場面×展開で3,000通り以上。</p>
-<div class="warn">⚠️ このモードだけ、シナリオの質を優先して常に Gemini 3.7 Flash を使用します。コストは他モードと分けて計上されます。</div>
+<p>採点は4観点です。模範解答と同じ内容でなくてもかまいません。</p>
+<table class="nw">
+<tr><th>観点</th><th>重み</th><th>見るもの</th></tr>
+<tr><td>内容</td><td>35%</td><td>状況に合っていて、必要なことを言えているか</td></tr>
+<tr><td>文法</td><td>25%</td><td>レベルに見合った正確さ</td></tr>
+<tr><td>語彙</td><td>20%</td><td>言葉の幅と選び方</td></tr>
+<tr><td>流暢さ</td><td>20%</td><td>人が話す英語として自然に流れるか</td></tr>
+</table>
+<p>結果には、✨あなたの答えを整えた英文・直すべき文・答え方の一例が出ます。直すべき文は復習に入ります。テーマ×場面×展開で3,000通り以上。</p>
+<div class="warn">⚠️ このモードだけ、シナリオの質を優先して常に Gemini Helium を使用します（<a href="#cost">16. コスト</a>）。</div>
 
 <h2 id="shadow">6. 🎧 Shadowing</h2>
 <p>AIの英語を聞いて繰り返し、Azureで発音を採点。5文1セット。</p>
@@ -117,10 +139,11 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px}
 <li>🙈 テキスト非表示モード（耳だけで再現）</li>
 <li>単語ごとの色分け（🟢正確 🟡要改善 🔴不正確、取消線＝未発話）</li>
 <li>🔊 お手本を聞く / 🎙️ 自分の録音を聞く</li>
-<li>🔄 最低スコアの文だけリトライ</li>
+<li>🎤 うまく録音できなかったら「もう一度録音する」、飛ばしたい文は「スキップ」</li>
+<li>🔄 最低スコアの文だけリトライ（セッション数は増えません）</li>
 <li>✨ AI発音アドバイス（有料オプション）</li>
 </ul>
-<p>スコアは<strong>レベルとテキスト非表示で補正</strong>されます。難しい条件で練習した方が正当に評価されます。</p>
+<p>結果画面には、録音そのままの点が出ます。<strong>履歴と分析には、レベルとテキスト非表示で補正した点</strong>を記録します。難しい条件で練習したことが反映されます。</p>
 <table>
 <tr><th>補正</th><th>係数</th></tr>
 <tr><td>A1 / A2 / B1 / B2 / C1</td><td>×0.85 / ×0.92 / ×1.00 / ×1.08 / ×1.15</td></tr>
@@ -129,7 +152,7 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px}
 <p>70点未満だった単語は自動的に <a href="#pron">発音練習</a> のリストに追加されます（未発話の語は除外）。</p>
 
 <h2 id="listening">7. 👂 Listening Quiz</h2>
-<p>聞いてタップするだけ。<strong>マイク不要・発声不要</strong>なので電車でも練習できます。10問で約5分。</p>
+<p>聞いてタップするだけ。<strong>マイク不要・発声不要</strong>なので電車でも練習できます。10問で約5分。音声の長さはレベルで変わります（A1: 4〜8語 / B1: 7〜14語 / C1: 12〜22語）。</p>
 <table>
 <tr><th>タイプ</th><th>測るもの</th></tr>
 <tr><td>🔤 穴埋め</td><td>弱く発音される語を拾えるか</td></tr>
@@ -139,7 +162,7 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px}
 <tr><td>🔢 数字・固有名詞</td><td>B12とB20、13と30などを聞き分けられるか</td></tr>
 <tr><td>🎲 ミックス</td><td>上記を2問ずつ</td></tr>
 </table>
-<p>選択肢は<strong>音声を聞かないと答えられない</strong>よう設計されています（3択すべて自然で、文法や丁寧さから正解が分からないようにする）。音声は何度でも再生でき、回答後にスクリプトと解説が出ます。</p>
+<p>選択肢は<strong>音声を聞かないと答えられない</strong>よう設計されています（3択すべて自然で、文法や丁寧さから正解が分からないようにする）。音声は何度でも再生できます。<strong>穴埋め</strong>は空欄つきの英文が表示され、聞き取った語を選びます。回答後はスクリプト・🇯🇵和訳に加えて、<strong>🔍 選択肢ごとの解説</strong>（正解がなぜ合うのか／他の選択肢だったらどういう意味になり、なぜ合わないのか・音の聞き分けポイント）が出ます。間違えた問題は解説ごと復習に入ります。</p>
 
 <h2 id="coach">8. 🌙 夜の弱点コーチング</h2>
 <p>朝に練習した内容を夜に復習して定着させるモードです。HOME の <strong>🌙 夜の弱点コーチング</strong> カードから始めます（16時〜翌4時は「今の時間のおすすめ」と表示）。</p>
@@ -147,15 +170,15 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px}
 <p>朝のルーティンで選んだテーマと話題、その日に間違えた表現、発音で引っかかった単語を記録しておき、夜のメニューに反映します。朝に何もしていない日は、分析の6軸から一番弱いスキルを選んでメニューを組みます。</p>
 <h3>メニュー（約15分）</h3>
 <ol>
-<li><strong>📝 復習</strong> — その日の間違いを中心に</li>
-<li><strong>✨ 言い換え</strong> — 朝のテーマで、より自然な表現に言い直す</li>
+<li><strong>📝 復習</strong> — 今日の間違いから5問</li>
+<li><strong>✨ 言い換え</strong> — 朝のテーマで、自分のレベルの言い方から1つ上のレベルの言い方へ</li>
 <li><strong>🎧 発音</strong> — 今朝の苦手単語（Azure キーがある場合）</li>
 <li><strong>⚡ 4/3/2 で締め</strong></li>
 </ol>
 <h3>⚡ 4/3/2</h3>
-<p>同じ話を<strong>55秒 → 40秒 → 30秒</strong>で3回話します（Web Speech 利用時は 90/60/40秒）。内容は変えず、時間だけを短くして「詰まらずに要点を言う力」を鍛えます。</p>
+<p>同じ話を<strong>55秒 → 40秒 → 30秒</strong>で3回話します（Web Speech 利用時は 90/60/40秒）。内容は変えず、時間だけを短くして「詰まらずに要点を言う力」を鍛えます。声が認識されなかったラウンドは、その場でやり直せます。</p>
 <p>終了後、3回分の文字起こしをAIがまとめて評価します。</p>
-<table>
+<table class="nw">
 <tr><th>軸</th><th>重み</th><th>見るもの</th></tr>
 <tr><td>内容</td><td>35%</td><td>要点が伝わっているか</td></tr>
 <tr><td>文法</td><td>25%</td><td>正確さ（修正点は復習キューへ自動追加）</td></tr>
@@ -171,7 +194,7 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px}
 <div class="tip">💡 お手本の目標語数をネイティブ速度でなく<strong>あなたのペース</strong>で決めているので、実際に言える現実的な量になっています。膨らませ版は「いずれここまで」という上限の見本として使ってください。</div>
 
 <h2 id="news">9. 📰 News Discussion</h2>
-<p>22ジャンル＋フリーワード。ターン数は3/5/7から選択。Google Search Grounding で実際の最新ニュースを取得します。</p>
+<p>21ジャンル＋フリーワード（言葉を入力して「開始」）。ターン数は3/5/7から選択。Google検索で実際の最新ニュースを取得します。</p>
 <p>記事の長さと難しさはレベルで変わります（A1: 30〜50語 / B1: 80〜100語 / C1: 120〜180語）。同じニュースをレベルに合わせて書き換える方式です。ルーティンには含まれません。</p>
 
 <h2 id="review">10. 📝 復習</h2>
@@ -180,13 +203,18 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px}
 <p>この日本語を英語で言うと？<br><strong>それを楽しみにしています</strong></p>
 <p>[👀 答えを見る] → I'm looking forward to it. [🔊]<br>[😓 まだ] [✅ 言えた]</p>
 </div>
+<ul>
+<li><strong>✅ 言えた</strong> — 次の間隔に進みます</li>
+<li><strong>😓 まだ</strong> — 最初の間隔に戻り、その日のうちにもう一度出ます</li>
+</ul>
+<p>今日の間違いから先に出ます。1回10問で、終わったあとに続けて復習できます。答えと一緒に、前回の自分の答えと直した理由も出ます。Listening の問題は、文字を見る前に音声から始まります。</p>
 <p>復習に入る経路は6系統あります。</p>
 <table>
 <tr><th>出典</th><th>条件</th></tr>
 <tr><td>🗣️ Free Talk 修正</td><td>フィードバックの修正項目</td></tr>
 <tr><td>⚡ Flash 不正解</td><td>採点で不正解</td></tr>
 <tr><td>👂 Listening 誤答</td><td>選択を間違えた問題</td></tr>
-<tr><td>🎨 Description</td><td>60点未満</td></tr>
+<tr><td>🎨 Description</td><td>直すべき文。なければ60点未満の答え全体</td></tr>
 <tr><td>🎯 発音の弱点語</td><td>2回以上ミス かつ 60点未満</td></tr>
 <tr><td>💡 未使用チャレンジ</td><td>会話で使わなかった表現</td></tr>
 </table>
@@ -228,9 +256,9 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px}
 <li><strong>👂 リスニング分析</strong> — タイプ別の正答率。直近50問で判定（10問未満は参考値）</li>
 <li><strong>📈 スコア推移</strong> — 日別・1ヶ月・モード色分け</li>
 <li><strong>📅 週別学習推移</strong> — セッション数と学習時間の8週間推移</li>
-<li><strong>🎓 CEFRレベル推移</strong> — A1〜C1を13段階（A2+、B1+など中間も表示）</li>
+<li><strong>🎓 CEFRレベル推移</strong> — A1からC1までの9段階（A2+、B1+など中間も表示）</li>
 </ul>
-<p>瞬発力は Free Talk と Flash から算出します（応答速度40%＋発話密度60%）。フィラーが多くダラダラした回答は低く出ます。</p>
+<p>瞬発力は Free Talk と Flash から算出します（応答速度40%＋発話密度60%）。フィラーが多くダラダラした回答は低く出ます。v2026.12.29a からは採点の待ち時間を含めずに計算するので、それより前の記録より高めに出ます。</p>
 
 <h2 id="cefr">14. CEFRレベル</h2>
 <table>
@@ -239,16 +267,16 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px}
 <tr><td><span class="bg" style="background:#d1fae5;color:#059669">A2</span></td><td>〜1,500</td><td>過去形・going to・比較級</td></tr>
 <tr><td><span class="bg" style="background:#ede9fe;color:#4f46e5">B1</span></td><td>〜3,000</td><td>現在完了・第一条件文・受動態</td></tr>
 <tr><td><span class="bg" style="background:#ede9fe;color:#4f46e5">B2</span></td><td>〜5,000</td><td>第二第三条件文・過去完了</td></tr>
-<tr><td><span class="bg" style="background:#fee2e2;color:#dc2626">C1</span></td><td>〜8,000+</td><td>倒置・分裂文・仮定法</td></tr>
+<tr><td><span class="bg" style="background:#fee2e2;color:#dc2626">C1</span></td><td class="nw">〜8,000+</td><td>倒置・分裂文・仮定法</td></tr>
 </table>
-<p>各レベルに使用禁止文法リストがあり、AIはそれを厳守します。読み上げ速度は全レベル自然速度で、差は語彙・文法・振る舞いで付けています。</p>
+<p>各レベルに使用禁止文法リストがあり、AIはそれを厳守します。読み上げ速度は全レベル自然速度で、差は語彙・文法・振る舞いで付けています。選んだレベルは、次に開いたときも引き継がれます。</p>
 
 <h2 id="settings">15. 設定・データ移行</h2>
 <h3>Geminiモデル</h3>
 <table>
 <tr><th>モデル</th><th>特徴</th></tr>
-<tr><td><strong>3.1 Flash-Lite</strong>（既定）</td><td>最速・最安・無料枠あり</td></tr>
-<tr><td>3.7 Flash</td><td>最高性能。Description では設定に関わらず常にこれを使用</td></tr>
+<tr><td><strong>3.5 Flash-Lite</strong>（既定）</td><td>最速・最安・無料枠あり</td></tr>
+<tr><td>Helium</td><td>高性能・無料枠あり。Description では設定に関わらず常にこれを使用</td></tr>
 </table>
 <h3>音声認識</h3>
 <p>Azure STT（既定・高精度）/ Web Speech（無料）/ 自動切替。</p>
@@ -258,19 +286,24 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px}
 <div class="card">
 <ol>
 <li>旧端末で <strong>📤 データ保存</strong> → JSONファイルをクラウド等に保存</li>
-<li>新端末でアプリを開き <strong>📥 データ復元</strong> → そのファイルを選択</li>
+<li>新端末でアプリを開き、最初の画面の <strong>バックアップから復元</strong> → そのファイルを選択</li>
 </ol>
-<p>学習履歴・復習・フレーズ集・会話ログ・発音リスト・APIキーなど全17項目が移行されます。</p>
+<p>学習履歴・復習・フレーズ集・会話ログ・発音リスト・累計コスト・設定が移ります。APIキーを含めるかは、保存するときに選べます。含めた場合は、ファイルを人に渡さないでください。</p>
 </div>
 
 <h2 id="cost">16. コスト</h2>
 <div class="card">
+<p>朝のルーティン1回の目安です。実際の額は、結果画面とHOMEに表示されます。</p>
 <table>
-<tr><th>構成</th><th>1回</th><th>月額(朝晩)</th></tr>
-<tr><td>3.1 Flash-Lite + Azure STT</td><td>約5円</td><td>約300円</td></tr>
-<tr><td>3.1 Flash-Lite + Web Speech</td><td>約2.5円</td><td>約150円</td></tr>
+<tr><th>内訳</th><th>目安</th></tr>
+<tr><td>Azure（音声認識150秒・発音評価30秒・読み上げ1,400文字）</td><td class="nw">14円</td></tr>
+<tr><td>Gemini 3.5 Flash-Lite</td><td class="nw">1円</td></tr>
+<tr><td>Gemini Helium（Description）</td><td class="nw">5〜8円</td></tr>
+<tr><td><strong>合計</strong></td><td class="nw"><strong>20〜23円</strong></td></tr>
 </table>
-<p>「（有料）」表示のある操作（AI発音アドバイス・和訳・例文生成・過去の間違い分類）だけ追加でかかります。累計コストはHOME画面に表示されます。</p>
+<p>音声認識を Web Speech（無料）にすると、1回あたり約9円下がります。</p>
+<p>「（有料）」と表示のある操作（AI発音アドバイス・和訳・例文生成・過去の間違い分類）は、押したときだけ追加でかかります。</p>
+<p>計算の前提: Azure は音声1時間1.32ドル・読み上げ100万文字16ドル、1ドル160円。</p>
 </div>
 
 <h2 id="tips">17. 学習のコツ</h2>
@@ -284,7 +317,7 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px}
 </div>
 
 <div style="margin-top:40px;text-align:center;color:#5a6a7a;font-size:13px">
-<p>English Talk Trainer v2026.10.17a</p>
+<p>English Talk Trainer v2026.12.30a</p>
 </div>
 </div>
 </body>
